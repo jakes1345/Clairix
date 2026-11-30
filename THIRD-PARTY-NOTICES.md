@@ -30,7 +30,7 @@ in the app's list.
 | Kotlin standard library and kotlinx.coroutines, by JetBrains | Apache-2.0 |
 | Google Play services location | Android Software Development Kit License (developer.android.com/studio/terms) |
 | Google Play Billing 8.3.0 (Google Play edition only, for Clairix Supporter) | Android Software Development Kit License (developer.android.com/studio/terms) |
-| osmdroid 6.1.20 | Apache-2.0 |
+| MapLibre Native Android 13.7.1 (OpenGL ES build) and MapLibre Gestures 0.0.4 | BSD-2-Clause; the code compiled into MapLibre, see below |
 | OkHttp 4.12.0 and Okio, by Square | Apache-2.0 |
 | SQLCipher for Android 4.17.0, by Zetetic | SQLCipher Community Edition License (BSD-style) |
 | JNA 5.19.1 (Java Native Access) | LGPL-2.1-or-later or Apache-2.0, at the user's choice |
@@ -40,7 +40,7 @@ in the app's list.
 
 ## Compiled into those libraries
 
-Two of those libraries carry native code built from other projects, which no
+Three of those libraries carry native code built from other projects, which no
 library's metadata names:
 
 - **Stream WebRTC Android** (`libjingle_peerconnection_so.so`) is WebRTC
@@ -51,6 +51,10 @@ library's metadata names:
   (BSD-3-Clause) and Protocol Buffers (BSD-3-Clause).
 - **SQLCipher for Android** (`libsqlcipher.so`) is SQLCipher, compiled with
   SQLite and LibTomCrypt, both in the public domain.
+- **MapLibre Native Android** (`libmaplibre.so`) is MapLibre's C++ renderer,
+  compiled with the libraries its own licence file lists with their licences
+  (Boost, earcut, geojson-vt, protozero, RapidJSON, FreeType, HarfBuzz and
+  others; `android/app/notices/licences/MapLibre-Native-Android.txt`).
 
 Their licence texts are in `android/app/notices/licences` and in the app's
 list, except BoringSSL's and libevent's, which the app's list links to.
@@ -59,11 +63,20 @@ list, except BoringSSL's and libevent's, which the app's list links to.
 
 - The Archivo and JetBrains Mono fonts: SIL Open Font License 1.1
   (`licenses/OFL-1.1-Archivo.txt`, `licenses/OFL-1.1-JetBrains-Mono.txt`).
+- The Noto Sans glyphs the offline map's labels are drawn with
+  (`android/app/src/main/assets/map/glyphs`, from protomaps/basemaps-assets):
+  SIL Open Font License 1.1 (`licenses/OFL-1.1-Noto-Sans.txt`, and beside the
+  glyphs in the app).
 - Map data: © OpenStreetMap contributors, available under the Open Database
   Licence (ODbL) at openstreetmap.org/copyright. The maps credit it on screen.
   Their tiles come from OpenStreetMap's tile server unless the signed tile
   setting (`relays/tiles.json`) names another; an online place search goes to
   OpenStreetMap's Nominatim.
+- The offline vector maps (`map-<state>.pmtiles`, built by the Maps workflow
+  with Planetiler, Apache-2.0): vector tiles in the OpenMapTiles schema,
+  © OpenMapTiles under CC-BY 4.0, from OpenStreetMap data (ODbL), OpenStreetMap's
+  water polygons and lake centerlines (ODbL) and Natural Earth (public domain).
+  The maps credit OpenMapTiles and OpenStreetMap on screen.
 - The stalkerware list: converted from Stalkerware Indicators of Compromise by
   Julien Voisin and Tek for Echap (github.com/AssoEchap/stalkerware-indicators),
   under the Creative Commons Attribution 4.0 licence.

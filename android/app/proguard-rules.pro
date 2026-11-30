@@ -19,8 +19,8 @@
 -dontwarn java.awt.**
 -dontwarn com.sun.jna.**
 
-# osmdroid tile providers are looked up reflectively.
--keep class org.osmdroid.** { *; }
+# MapLibre (the maps) brings its own rules in its library (classes its native
+# renderer calls back, and the GeoJSON classes it reads by reflection).
 
 # SQLCipher: JNI callbacks into these classes.
 -keep class net.zetetic.** { *; }

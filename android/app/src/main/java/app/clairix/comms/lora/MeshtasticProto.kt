@@ -41,6 +41,9 @@ object MeshtasticProto {
      */
     const val CLAIRIX_PORT = 400
 
+    /** The tracker sweep's port: [LoraSweepProto.SWEEP_PORT]. */
+    const val CLAIRIX_SWEEP_PORT = LoraSweepProto.SWEEP_PORT
+
     sealed interface FromRadio {
         /** A packet the radio decoded. [port] and [payload] are its Data. */
         data class Packet(val from: Int, val to: Int, val channel: Int, val id: Int, val port: Int, val payload: ByteArray) : FromRadio {
@@ -63,16 +66,29 @@ object MeshtasticProto {
      * ToRadio{packet}: [payload] on [port], to everyone on [channel], to be passed
      * on at most [hopLimit] times by the radios that hear it.
      */
-    fun broadcast(payload: ByteArray, port: Int, packetId: Int, channel: Int = 0, hopLimit: Int = 3): ByteArray {
+    fun broadcast(payload: ByteArray, port: Int, packetId: Int, channel: Int = 0, hopLimit: Int = 3): ByteArray =
+        packet(BROADCAST, payload, port, packetId, channel, hopLimit)
+
+    /**
+     * ToRadio{packet}: [payload] on [port] to the node [to] (for the tracker sweep,
+     * the radio's own node number, which keeps it on the radio: nothing is sent over
+     * the air). want_ack is left false, and a hop limit of 0 lets nothing pass it on.
+     */
+    fun toNode(to: Int, payload: ByteArray, port: Int, packetId: Int, channel: Int = 0): ByteArray {
+        require(to != BROADCAST && to != 0) { "a node number, not broadcast" }
+        return packet(to, payload, port, packetId, channel, hopLimit = 0)
+    }
+
+    private fun packet(to: Int, payload: ByteArray, port: Int, packetId: Int, channel: Int, hopLimit: Int): ByteArray {
         require(payload.isNotEmpty() && payload.size <= DATA_PAYLOAD_LEN) { "payload must be 1-$DATA_PAYLOAD_LEN bytes" }
         require(hopLimit in 0..7) { "hop limit must be 0-7" }
         val data = Writer().varint(1, port.toLong()).bytes(2, payload).bytes()
         val packet = Writer()
-            .fixed32(2, BROADCAST)
+            .fixed32(2, to)
             .also { if (channel != 0) it.varint(3, channel.toLong()) }
             .bytes(4, data)
             .fixed32(6, packetId)
-            .varint(9, hopLimit.toLong())
+            .also { if (hopLimit != 0) it.varint(9, hopLimit.toLong()) }
             .bytes()
         return Writer().bytes(1, packet).bytes()
     }

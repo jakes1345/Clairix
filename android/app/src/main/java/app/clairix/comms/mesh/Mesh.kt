@@ -7,10 +7,18 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import app.clairix.Alert
+import app.clairix.EventKind
+import app.clairix.Registry
+import app.clairix.Severity
 import app.clairix.Store
+import app.clairix.analysis.Fix
+import app.clairix.analysis.LoraWanFollow
 import app.clairix.comms.CommsRepository
 import app.clairix.comms.lora.LoraLink
 import app.clairix.comms.lora.LoraStatus
+import app.clairix.comms.lora.LoraSweep
+import app.clairix.comms.lora.SweepStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +47,61 @@ object Mesh {
     private val _lora = MutableStateFlow(LoraStatus())
     /** The LoRa bridge through a paired Meshtastic radio, when one is chosen. */
     val lora: StateFlow<LoraStatus> = _lora.asStateFlow()
+
+    /**
+     * The LoRaWAN tracker sweep (docs/LORA-SWEEP.md). One for the process, so what
+     * one sweep heard still counts in the next after the radio reconnects.
+     */
+    private val sweep = LoraSweep(onCandidate = ::raiseCandidate)
+    val sweepStatus: StateFlow<SweepStatus> = sweep.status
+
+    /** Asks the paired radio for a sweep of [seconds]; false when no radio is ready for it. */
+    fun startSweep(seconds: Int): Boolean = loraLink?.startSweep(seconds) == true
+
+    fun stopSweep() { loraLink?.stopSweep() }
+
+    /** Forgets what sweeps heard ("clear all data"). */
+    fun clearSweep() = sweep.clear()
+
+    /**
+     * Where the phone is, as the scanner last placed it: a fix only while the scanner
+     * has one, with the time and accuracy it was taken with, so a stale or coarse
+     * position places nothing ([app.clairix.analysis.ObservationArea.add]).
+     */
+    private fun position(): Pair<Fix?, Double> {
+        val st = Registry.status.value
+        if (!st.hasFix || st.fixAt == 0L) return null to st.travelledM
+        val lat = st.lat ?: return null to st.travelledM
+        val lon = st.lon ?: return null to st.travelledM
+        return Fix(lat, lon, null, st.fixAt, st.fixAccuracyM) to st.travelledM
+    }
+
+    /**
+     * A LoRaWAN device has become a candidate tracker: onto the timeline (and so the
+     * evidence report) and the notification shade, as a Bluetooth device that
+     * travels with you is, at HIGH, the severity of a follower nothing identifies.
+     */
+    private fun raiseCandidate(d: LoraWanFollow.Device, fix: Fix?) {
+        val now = System.currentTimeMillis()
+        val what = when (d.kind) {
+            LoraWanFollow.IdKind.DEV_ADDR -> "DevAddr ${d.label}" + (d.network?.let { " ($it)" } ?: "")
+            LoraWanFollow.IdKind.JOIN_EUI -> "JoinEUI / DevEUI ${d.label}"
+            LoraWanFollow.IdKind.DEV_EUI -> "DevEUI ${d.label}"
+        }
+        Registry.publishAlert(
+            Alert(
+                id = "lorawan@${d.key}@$now", ts = now, severity = Severity.HIGH,
+                title = "A LoRaWAN device may be travelling with you",
+                detail = "Tracker sweep: $what heard ${d.sightings} times in ${d.sweeps} sweeps, strongly (best ${d.bestRssi} dBm) " +
+                    "at places up to ${d.spanM.toInt()} m apart while you travelled. LoRaWAN devices are everywhere and most " +
+                    "are meters and sensors; one on a bus or a companion's bike looks the same. If you were alone, " +
+                    "check your bag, coat and car for a small battery device.",
+                kind = EventKind.FOLLOWING, dedupeKey = "lorawan@${d.key}",
+                lat = fix?.lat, lon = fix?.lon,
+            ),
+            dedupeWindowMs = 24 * 3600_000L,
+        )
+    }
 
     /** The chosen Meshtastic radio's address and name, or null. */
     fun loraRadio(context: Context): Pair<String, String>? {
@@ -73,6 +136,8 @@ object Mesh {
             ownTags = { CommsRepository.meshTags() },
             onDeliver = { data -> CommsRepository.receiveFromMesh(data) },
             status = _lora,
+            sweep = sweep,
+            position = ::position,
         )
         loraLink = link
         link.start()

@@ -163,6 +163,7 @@
     <string name="settings_this_builds_licence_list_is_missing">This build\'s licence list is missing or damaged. The licences are also listed in THIRD-PARTY-NOTICES.md in Clairix\'s source code, at github.com/jakes1345/Clairix.</string>
     <string name="settings_reading_the_licences">Reading the licences</string>
     <string name="settings_clairix_is_built_on_the_open">Clairix is built on the open-source work below, each used under its own licence. Tap one to read its licence in full. This list was made when this copy of the app was built, from the licences the libraries publish and the licence files of the Rust crates.</string>
+    <string name="settings_offline_map_credit">The offline maps: vector tiles in the OpenMapTiles schema (© OpenMapTiles, CC-BY 4.0), built with Planetiler from OpenStreetMap data, Natural Earth (public domain) and OpenStreetMap\'s water polygons; their labels are set in Noto Sans (SIL Open Font License 1.1).</string>
     <string name="settings_map_data_openstreetmap_contributors_available_un">Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL) at openstreetmap.org/copyright. The map\'s tiles come from %1$s\'s tile server (%2$s), and an online place search from OpenStreetMap\'s Nominatim.</string>
     <string name="settings_the_libraries_clairix_is_built_with">The libraries Clairix is built with keep their own licences: Android libraries, the code compiled into them, and the Rust crates of the encryption library.</string>
     <string name="settings_read_the_licence">Read the licence</string>
@@ -174,7 +175,7 @@
     <string name="settings_unblock_2">Unblock</string>
     <!-- SettingsScreen.kt -->
     <string name="settings_one_worked_out_from_wi_fi">%1$s One worked out from Wi-Fi and cell towers sends their identifiers to that service: to Google, on most phones.</string>
-    <string name="settings_detection_data_stays_on_this_phone_2">Detection data stays on this phone. Location history, device identifiers, cell tower baselines%1$s are stored locally, sealed under a key in this phone\'s secure hardware, and never uploaded. The map downloads tiles from %2$s\'s tile server, which sees your IP address and the area you\'re looking at; a place search runs on the phone over the offline map\'s road names and goes to OpenStreetMap\'s Nominatim service only when you choose to search online. Offline maps, work zones, the stalkerware list and the setting that names the tile server come signed from GitHub, and so, once a day, do the relay list, the keys those files are signed with and a note of the newest Clairix version. Messages and calls go through the Clairix relay, which cannot read them and is not told who sent them; live traffic is sent to it as anonymous road-segment speeds it can read but cannot tie to you. With Share traffic data on (Drive\'s route options) the box around a route you navigate or look at also goes through the relay to HERE and TomTom for incidents; they see the relay, not you. With push wake-ups set up, the relay sends your push server a POST saying only \"wake\" when something arrives; with Connect through Tor on, everything Clairix says to relays goes through the Tor network. Evidence leaves the phone only when you export it. Positions for the scanner, navigation and SOS come from %3$sAndroid\'s own location service; one worked out from Wi-Fi and cell towers sends their identifiers to that service, which on most phones is Google\'s, and so does the GPS check\'s comparison. Satellite-only positioning, under Location above, asks the satellites alone. With Also text this number on, under SOS above, an SOS also goes as an ordinary, unencrypted text through your mobile carrier to that number.</string>
+    <string name="settings_detection_data_stays_on_this_phone_2">Detection data stays on this phone. Location history, device identifiers, cell tower baselines%1$s are stored locally, sealed under a key in this phone\'s secure hardware, and never uploaded. Without an offline map, the map downloads tiles from %2$s\'s tile server, which sees your IP address and the area you\'re looking at; once a state\'s offline map is installed, every map is drawn from the phone and asks no server for anything; a place search runs on the phone over the offline map\'s road names and goes to OpenStreetMap\'s Nominatim service only when you choose to search online. Offline maps, work zones, the stalkerware list and the setting that names the tile server come signed from GitHub, and so, once a day, do the relay list, the keys those files are signed with and a note of the newest Clairix version. Messages and calls go through the Clairix relay, which cannot read them and is not told who sent them; live traffic is sent to it as anonymous road-segment speeds it can read but cannot tie to you. With Share traffic data on (Drive\'s route options) the box around a route you navigate or look at also goes through the relay to HERE and TomTom for incidents; they see the relay, not you. With push wake-ups set up, the relay sends your push server a POST saying only \"wake\" when something arrives; with Connect through Tor on, everything Clairix says to relays goes through the Tor network. Evidence leaves the phone only when you export it. Positions for the scanner, navigation and SOS come from %3$sAndroid\'s own location service; one worked out from Wi-Fi and cell towers sends their identifiers to that service, which on most phones is Google\'s, and so does the GPS check\'s comparison. Satellite-only positioning, under Location above, asks the satellites alone. With Also text this number on, under SOS above, an SOS also goes as an ordinary, unencrypted text through your mobile carrier to that number.</string>
     <string name="settings_messages_and_calls_are_end_to">Messages and calls are end-to-end encrypted; the relay sees neither what they say nor who sent them. Your keys, contacts and history are stored on this phone only. Location is read at the moment you press SOS, to attach to that alert, and at no other time. That position comes from %1$sAndroid\'s own location service; one worked out from Wi-Fi and cell towers sends their identifiers to that service. Satellite-only positioning, under Location above, asks the satellites alone. Once a day Clairix fetches the signed relay list, the keys it is signed with and a note of the newest version from GitHub; nothing about you goes with the request. With push wake-ups set up, the relay sends your push server a POST saying only \"wake\" when something arrives, so it learns when, not what or from whom; with Connect through Tor on, everything Clairix says to relays goes through the Tor network. With Also text this number on, under SOS above, an SOS also goes as an ordinary, unencrypted text through your mobile carrier to that number.</string>
     <!-- SettingsScreen.kt -->
     <string name="settings_wrong_passcode">Wrong passcode</string>
@@ -1915,7 +1916,7 @@
     <string name="drive_reports_go_to_your_relay_with">Reports go to your relay with your current position and are shared with other drivers.</string>
     <string name="drive_offline_road_map">Offline road map</string>
     <string name="drive_maps_cover_the_united_states_only">Maps cover the United States only for now: the 50 states, DC and Puerto Rico. Routes are planned on your phone from a road map of one state. Download your state once; routing then works without a connection, and so does searching the map\'s road names; searching online for an address or a place is a separate tap that sends the text to OpenStreetMap. Live traffic and reports use the network. Large states are big downloads, so Wi-Fi is best; the size is shown before anything is downloaded.</string>
-    <string name="drive_the_map_behind_the_route_is">The map behind the route is not part of the download: it comes from OpenStreetMap\'s servers while you are online, and only areas you looked at then are kept on the phone (up to 64 MB). Offline, anywhere else shows the route line on a blank background; directions still work.</string>
+    <string name="drive_the_map_behind_the_route_is">The map behind the route is a separate download. Without it, the map comes from OpenStreetMap\'s servers while you are online, which see the areas you look at, and only areas you looked at then are kept on the phone (up to 64 MB); offline, anywhere else shows the route line on a blank background, and directions still work. With a state\'s offline map, every map in Clairix is drawn from your phone, with or without a connection, and asks no server for anything.</string>
     <string name="drive_opening_the_map">Opening the %1$s map…</string>
     <string name="drive_the_map_could_not_be_opened">The %1$s map could not be opened</string>
     <string name="drive_delete_it_and_download_it_again">Delete it and download it again.</string>
@@ -1948,6 +1949,20 @@
     <string name="drive_installing">Installing %1$s…</string>
     <!-- MapChrome.kt -->
     <string name="drive_map_tiles_unavailable">Map tiles unavailable</string>
+    <string name="drive_offline_map_on_phone">Offline map: %1$s on this phone</string>
+    <string name="drive_offline_map_none">Offline map: not on this phone</string>
+    <string name="drive_offline_map_newer">A newer offline map is published.</string>
+    <string name="drive_offline_map_button">Offline map</string>
+    <string name="drive_offline_map_download_title">Download the %1$s offline map?</string>
+    <string name="drive_offline_map_update_title">Update the %1$s offline map?</string>
+    <string name="drive_offline_map_what">The whole map, drawn from your phone: streets and their names, water, parks and buildings, with or without a connection. Every map in Clairix uses it, and no tile server sees where you look.</string>
+    <string name="drive_offline_map_size">%1$s download, the same on this phone.</string>
+    <string name="drive_offline_map_unknown_amount">as much as the map weighs, which could not be read</string>
+    <string name="drive_offline_map_size_unknown">The offline map\'s size could not be read (no connection, or GitHub did not answer).</string>
+    <string name="drive_offline_map_downloading">Downloading the %1$s offline map</string>
+    <string name="drive_offline_map_installing">Checking and installing the %1$s offline map…</string>
+    <string name="drive_offline_map_delete_title">Delete the %1$s offline map?</string>
+    <string name="drive_offline_map_delete_text">Frees %1$s. The road map stays; you can download the offline map again later.</string>
     <!-- NavScreen.kt -->
     <string name="drive_this_connection_is_metered_mobile_data">This connection is metered (mobile data, a hotspot, or a network marked as metered): the download uses %1$s of your allowance. On unmetered Wi-Fi it uses none.</string>
     <!-- services: notifications -->
@@ -2009,4 +2024,47 @@
     <string name="lora_last_heard">Last heard</string>
     <string name="lora_how_title">How LoRa works here</string>
     <string name="lora_how_text">The radio sends the sealed messages this phone carries on its primary channel, and passes on Clairix messages it hears; the phone keeps them with the rest of the mesh. Anyone on that channel can see that packets go by, never what is in them or whose they are. Airtime is shared and limited, so the phone sends at most ten packets every ten minutes and each message at most twice; a text takes two to four packets. Photos and voice notes are too big for LoRa and stay on Bluetooth and the relay.</string>
+    <!-- The LoRaWAN tracker sweep (LoraSweepTools.kt, docs/LORA-SWEEP.md). -->
+    <string name="sweep_title">Tracker sweep</string>
+    <string name="sweep_what_title">What the tracker sweep does</string>
+    <string name="sweep_what_text">Some trackers report over LoRaWAN, the long-range network meters and sensors use, not Bluetooth. During a sweep the radio stops carrying the mesh, listens on the LoRaWAN uplink channels of its region, and passes the phone the first bytes of each packet it hears: the device\'s network address and frame counter, never anything it sent. It never transmits and decrypts nothing. When the sweep ends, the radio goes back to the mesh with its settings as they were.</string>
+    <string name="sweep_firmware_title">Needs the Clairix radio firmware</string>
+    <string name="sweep_firmware_text">Stock Meshtastic firmware cannot do this: it only listens on its own mesh channel, with Meshtastic\'s settings, and does not hand the phone packets from other networks. Flash the Clairix build of the firmware onto the radio first (docs/LORA-SWEEP.md and firmware/README.md in Clairix\'s source). A radio without it simply does not answer, and the sweep says so.</string>
+    <string name="sweep_honest_title">What a result means</string>
+    <string name="sweep_honest_text">LoRaWAN devices are everywhere: water and gas meters, parking and air sensors, farm and bin sensors. Hearing many of them is normal. A device heard from one place only, however often, is something fixed nearby. One heard once means nothing. Clairix calls a device a possible tracker only when it is heard strongly in more than one sweep, at places at least a kilometre apart while you travelled, with its frame counter going steadily up. Even then it may be on the bus or on someone travelling with you. A device\'s network address (DevAddr) changes when it rejoins its network, so the same tracker can show up under a new address. Sweeps are worth repeating: the radio listens on one channel at a time and misses most packets.</string>
+    <string name="sweep_duration">How long</string>
+    <string name="sweep_minutes">%1$d min</string>
+    <string name="sweep_start">Start sweep</string>
+    <string name="sweep_stop">Stop sweep</string>
+    <string name="sweep_needs_radio">Connect the radio first: it connects while the offline mesh is on.</string>
+    <string name="sweep_needs_position">Places come from the scanner\'s position. Without the scanner running and a position fix, sweeps can count sightings but cannot tell whether a device travelled with you.</string>
+    <string name="sweep_state">Sweep</string>
+    <string name="sweep_idle">Not running</string>
+    <string name="sweep_requested">Asking the radio</string>
+    <string name="sweep_sweeping">Listening, %1$d s left</string>
+    <string name="sweep_finished">Finished</string>
+    <string name="sweep_stopped">Stopped</string>
+    <string name="sweep_refused">The radio refused: %1$s</string>
+    <string name="sweep_no_answer">The radio did not answer. It is most likely running stock Meshtastic firmware, which has no tracker sweep.</string>
+    <string name="sweep_lost">The radio stopped reporting. It returns to the mesh by itself.</string>
+    <string name="sweep_reason_region">its region has no LoRaWAN channel plan</string>
+    <string name="sweep_reason_busy">it is busy</string>
+    <string name="sweep_reason_bad">the request was not valid</string>
+    <string name="sweep_reason_other">no reason given</string>
+    <string name="sweep_slots">Channels cycled</string>
+    <string name="sweep_frames">Packets heard</string>
+    <string name="sweep_frames_value">%1$d (failed their check: %2$d; not LoRaWAN: %3$d)</string>
+    <string name="sweep_sweeps_run">Sweeps run</string>
+    <string name="sweep_devices">Devices heard</string>
+    <string name="sweep_no_devices">Nothing LoRaWAN heard yet.</string>
+    <string name="sweep_recent">Latest packets</string>
+    <string name="sweep_verdict_candidate">Possible tracker</string>
+    <string name="sweep_verdict_one_place">Fixed nearby</string>
+    <string name="sweep_verdict_watching">Watching</string>
+    <string name="sweep_verdict_once">Heard once</string>
+    <string name="sweep_device_detail">%1$s · times heard: %2$d · sweeps: %3$d · best %4$d dBm · span %5$d m</string>
+    <string name="sweep_experimental_net">experimental or private network</string>
+    <string name="sweep_counter_broke">counter restarted %1$d×: may be another device or a rejoin</string>
+    <string name="sweep_not_lorawan">not LoRaWAN</string>
+    <string name="sweep_bad_crc">failed its check</string>
 </resources>
