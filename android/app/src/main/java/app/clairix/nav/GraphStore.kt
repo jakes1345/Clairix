@@ -7,13 +7,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
 import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
@@ -22,10 +16,7 @@ import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.nio.file.StandardCopyOption
-import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /** A downloadable map region: its Geofabrik path ("north-america/us/ohio") and a display name. */
 data class MapRegion(val path: String, val name: String) {
@@ -58,16 +49,14 @@ sealed interface GraphDownload {
 class GraphStore(context: Context) {
 
     companion object {
-        private const val RELEASE_BASE = "https://github.com/jakes1345/Clairix/releases/download"
+        internal const val RELEASE_BASE = "https://github.com/jakes1345/Clairix/releases/download"
         private const val HEADER_BYTES = 128
         internal const val GRAPH_VERSION = 2
         private val SHA256_RE = Regex("^[0-9a-fA-F]{64}$")
         private const val PROGRESS_STEP_BYTES = 256 * 1024L
         /** RoadGraph maps the whole file into one buffer, so nothing larger can ever open. */
         private const val MAX_GRAPH_BYTES = Int.MAX_VALUE.toLong()
-        /** A checksum or signature file is a line; anything bigger is not one. */
-        private const val SMALL_FILE_MAX = 1024L
-        private val SLUG_RE = Regex("^[a-z0-9][a-z0-9-]{0,63}$")
+        internal val SLUG_RE = Regex("^[a-z0-9][a-z0-9-]{0,63}$")
 
         fun slugOf(path: String): String = path.trim('/').replace('/', '-')
 
@@ -101,12 +90,7 @@ class GraphStore(context: Context) {
 
     private val dir = File(context.applicationContext.filesDir, "nav")
 
-    private val http: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .followRedirects(true) // release assets redirect to GitHub's object storage
-        .followSslRedirects(false) // never follow an https -> http downgrade
-        .build()
+    private val assets = ReleaseAssets()
 
     private val _progress = MutableStateFlow<GraphDownload>(GraphDownload.Idle)
     val progress: StateFlow<GraphDownload> = _progress.asStateFlow()
@@ -138,7 +122,7 @@ class GraphStore(context: Context) {
      */
     suspend fun publishedChecksum(slug: String): String = withContext(Dispatchers.IO) {
         require(SLUG_RE.matches(slug)) { "Not a map region: $slug" }
-        fetchChecksum(downloadUrl(slug) + ".sha256")
+        assets.signedChecksum(downloadUrl(slug) + ".sha256")
     }
 
     /** Opens an installed region's graph. */
@@ -194,7 +178,7 @@ class GraphStore(context: Context) {
         val target = fileFor(slug)
         try {
             _progress.value = GraphDownload.Downloading(slug, 0, null)
-            val expected = fetchChecksum(downloadUrl(slug) + ".sha256")
+            val expected = assets.signedChecksum(downloadUrl(slug) + ".sha256")
             val actual = fetchUnpacked(downloadUrl(slug), tmp, slug)
             if (!actual.equals(expected, ignoreCase = true)) throw IOException("The map download failed its checksum")
             currentCoroutineContext().ensureActive()
@@ -234,73 +218,13 @@ class GraphStore(context: Context) {
     suspend fun published(slug: String): PublishedGraph = withContext(Dispatchers.IO) {
         require(SLUG_RE.matches(slug)) { "Not a map region: $slug" }
         val url = downloadUrl(slug)
-        val (head, total) = fetchRange(url, 0, MapDownloads.HEAD_PROBE_BYTES - 1L)
+        val (head, total) = assets.range(url, 0, MapDownloads.HEAD_PROBE_BYTES - 1L)
         val built = MapDownloads.gunzipHead(head, HEADER_BYTES)?.let { MapDownloads.builtAt(it, slug) }
-        val unpacked = if (total < 4) null else runCatching { fetchRange(url, total - 4, total - 1).first }
+        val unpacked = if (total < 4) null else runCatching { assets.range(url, total - 4, total - 1).first }
             .getOrNull()
             ?.let { MapDownloads.gzipSize(it) }
             ?.takeIf { it in HEADER_BYTES..MAX_GRAPH_BYTES }
         PublishedGraph(slug, total, unpacked, built)
-    }
-
-    /** Bytes [from]..[to] of [url], and the whole file's size. */
-    private suspend fun fetchRange(url: String, from: Long, to: Long): Pair<ByteArray, Long> {
-        execute(url, range = "bytes=$from-$to").use { res ->
-            if (res.code == 404) throw IOException("No map has been published for this region yet")
-            // 200 would be the whole map: refused here, and the response closed unread.
-            if (res.code != 206) throw IOException("The map's size could not be read: HTTP ${res.code}")
-            val total = MapDownloads.totalFromContentRange(res.header("Content-Range"))
-                ?: throw IOException("The map's size could not be read")
-            val body = res.body ?: throw IOException("The map's size could not be read")
-            val want = to - from + 1
-            val source = body.source()
-            source.request(want)
-            return source.buffer.readByteArray(minOf(want, source.buffer.size)) to total
-        }
-    }
-
-    private suspend fun execute(url: String, range: String? = null): Response {
-        val request = Request.Builder().url(url).header("Accept", "application/octet-stream")
-        if (range != null) request.header("Range", range)
-        val call = http.newCall(request.build())
-        return suspendCancellableCoroutine { cont ->
-            cont.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) { cont.resumeWithException(e) }
-                // A response that arrives after cancellation must still be closed, or its connection leaks.
-                override fun onResponse(call: Call, response: Response) { cont.resume(response) { response.close() } }
-            })
-        }
-    }
-
-    /**
-     * The published checksum, once its signature by the Clairix asset signing
-     * key has checked: the checksum file's exact bytes are what was signed,
-     * and the graph is then held to the signed checksum. A graph without a
-     * signature, or with one by another key, is never installed.
-     */
-    private suspend fun fetchChecksum(url: String): String {
-        val checksum = fetchSmall(url, "The map checksum")
-        val signature = fetchSmall("$url.sig", "The map signature")
-        if (!AssetSignature.verify(checksum, String(signature, Charsets.US_ASCII))) {
-            throw IOException("The published map is not signed by the Clairix release key")
-        }
-        val hex = String(checksum, Charsets.UTF_8).trim().substringBefore(' ')
-        if (!SHA256_RE.matches(hex)) throw IOException("The published map checksum is malformed")
-        return hex
-    }
-
-    /** A small published file (a checksum, a signature), whole, or an error naming [what]. */
-    private suspend fun fetchSmall(url: String, what: String): ByteArray {
-        execute(url).use { res ->
-            if (res.code == 404) throw IOException("$what has not been published for this region yet")
-            if (!res.isSuccessful) throw IOException("$what download failed: HTTP ${res.code}")
-            val body = res.body ?: throw IOException("$what download returned no data")
-            val source = body.source()
-            source.request(SMALL_FILE_MAX + 1)
-            if (source.buffer.size > SMALL_FILE_MAX) throw IOException("$what is larger than it can be")
-            return source.buffer.readByteArray()
-        }
     }
 
     /**
@@ -311,7 +235,7 @@ class GraphStore(context: Context) {
      */
     private suspend fun fetchUnpacked(url: String, out: File, slug: String): String {
         val sha = MessageDigest.getInstance("SHA-256")
-        execute(url).use { res ->
+        assets.get(url).use { res ->
             if (res.code == 404) throw IOException("No map has been published for $slug yet")
             if (!res.isSuccessful) throw IOException("Map download failed: HTTP ${res.code}")
             val body = res.body ?: throw IOException("Map download returned no data")

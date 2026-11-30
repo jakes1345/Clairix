@@ -1,0 +1,253 @@
+name: Maps build
+
+# One round of the Maps workflow's build (.github/workflows/maps.yml calls this up to three
+# times): per region, downloads the OpenStreetMap extract, builds the graph, the
+# plate-reader list and the offline vector map, and hands them on as artifacts for sign
+# and publish. No secrets.
+#
+# download.geofabrik.de refuses every connection from some GitHub runners (it blocks whole
+# /24 networks that have made too many requests, and runners share networks), while the
+# runners beside them download fine. A region whose runner cannot reach it at all
+# (tools/graph-builder/fetch_extract.sh exit 75) is not failed in the first rounds: the job
+# leaves an empty artifact named refused-a<attempt>-r<round>-<slug> and stops green, and
+# maps.yml builds that region again in the next round, on a new runner
+# (tools/graph-builder/retry_plan.py). In the last round (final: true) it is an error.
+on:
+  workflow_call:
+    inputs:
+      regions:
+        description: 'JSON list of Geofabrik region paths to build'
+        required: true
+        type: string
+      round:
+        description: 'Which round this is (1 for the first), for the refused-* artifact names'
+        required: true
+        type: number
+      final:
+        description: 'The last round: a region whose runner cannot reach Geofabrik fails'
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        region: ${{ fromJSON(inputs.regions) }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve region
+        id: region
+        env:
+          REGION: ${{ matrix.region }}
+        run: |
+          slug="${REGION//\//-}"
+          echo "region=$REGION" >> "$GITHUB_OUTPUT"
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # numpy 2.5 (pinned in requirements.txt) ships wheels for 3.12 and newer only.
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/graph-builder/requirements.txt
+
+      # Hash-pinned, as in plan.
+      - name: Install builder dependencies
+        run: python -m pip install --require-hashes -r tools/graph-builder/requirements.txt
+
+      # Geofabrik publishes an MD5 beside every extract. It comes from the same
+      # host, so it proves the download is intact rather than authentic; the
+      # graph built from it is what gets signed below. The MD5, the time the
+      # extract was published and the time its data was cut go into the release
+      # notes (tools/graph-builder/extract_info.py), so a published graph can be
+      # matched to the extract it was built from.
+      - name: Download OSM extract
+        id: download
+        env:
+          REGION: ${{ steps.region.outputs.region }}
+          SLUG: ${{ steps.region.outputs.slug }}
+          FINAL: ${{ inputs.final }}
+          MARKER: refused-a${{ github.run_attempt }}-r${{ inputs.round }}-${{ steps.region.outputs.slug }}
+        run: |
+          url="https://download.geofabrik.de/${REGION}-latest.osm.pbf"
+          echo "Downloading $url"
+          rc=0
+          tools/graph-builder/fetch_extract.sh "$url" "$RUNNER_TEMP" || rc=$?
+          if [ "$rc" = 75 ]; then
+            if [ "$FINAL" = true ]; then
+              echo "::error::No runner could reach download.geofabrik.de for $REGION in any round"
+              exit 1
+            fi
+            echo "::warning::This runner could not reach download.geofabrik.de; $REGION is built again on a new runner"
+            mkdir -p "$RUNNER_TEMP/refused"
+            echo "$REGION" > "$RUNNER_TEMP/refused/$SLUG"
+            echo "refused=$MARKER" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [ "$rc" = 0 ] || exit "$rc"
+          mkdir -p dist
+          python3 tools/graph-builder/extract_info.py record --pbf "$RUNNER_TEMP/region.osm.pbf" \
+            --md5 "$RUNNER_TEMP/region.osm.pbf.md5" --headers "$RUNNER_TEMP/region.headers" \
+            --url "$url" --region "$REGION" --out "dist/source-$SLUG.json"
+
+      # Read by retry_plan.py in maps.yml, which builds the region again in the next round.
+      - name: Hand the region to the next round
+        if: ${{ steps.download.outputs.refused != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.download.outputs.refused }}
+          path: ${{ runner.temp }}/refused
+          if-no-files-found: error
+          retention-days: 1
+
+      # Planetiler, which builds the vector map, needs Java 21 or newer.
+      - if: ${{ steps.download.outputs.refused == '' }}
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Planetiler and the Natural Earth, lake and sea data it builds the vector map with,
+      # downloaded once for the whole run by the map-sources job (maps.yml), each pinned file
+      # checked against tools/graph-builder/map-sources.json.
+      - if: ${{ steps.download.outputs.refused == '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: map-sources
+          path: ${{ runner.temp }}/map-sources
+
+      # The plate readers (Flock and others) mapped in the same extract, as a small
+      # file beside the graph; the app shows them, warns of them and routes around them.
+      - name: Extract plate readers
+        if: ${{ steps.download.outputs.refused == '' }}
+        env:
+          SLUG: ${{ steps.region.outputs.slug }}
+        run: |
+          mkdir -p dist
+          python3 tools/graph-builder/extract_cameras.py "$RUNNER_TEMP/region.osm.pbf" "dist/cameras-$SLUG.json.gz" --region "$SLUG"
+
+      # The offline vector map of the same extract: OpenMapTiles-schema vector tiles from zoom 0
+      # to 14 (the app draws deeper zooms from zoom 14's), in one PMTiles file the app reads in
+      # place. Planetiler rather than tilemaker: it builds the OpenMapTiles schema itself, sea and
+      # Natural Earth included, and with its node map on disk (--storage=mmap) California's
+      # extract builds in a few gigabytes of heap on a standard runner. Built before the graph,
+      # whose node index needs the disk Planetiler's temporary files free when it exits.
+      # --languages=en keeps name and name_en and drops the other languages' names, which the
+      # app's style does not draw.
+      - name: Build vector map
+        if: ${{ steps.download.outputs.refused == '' }}
+        env:
+          SLUG: ${{ steps.region.outputs.slug }}
+          SOURCES: ${{ runner.temp }}/map-sources
+        run: |
+          mkdir -p dist
+          java -Xmx6g -jar "$SOURCES/planetiler.jar" \
+            --osm-path="$RUNNER_TEMP/region.osm.pbf" --output="dist/map-$SLUG.pmtiles" \
+            --download=false --force \
+            --water-polygons-path="$SOURCES/water-polygons-split-3857.zip" \
+            --natural-earth-path="$SOURCES/natural_earth_vector.sqlite.zip" \
+            --lake-centerlines-path="$SOURCES/lake_centerline.shp.zip" \
+            --minzoom=0 --maxzoom=14 --languages=en \
+            --storage=mmap --nodemap-type=sparsearray --tmpdir="$RUNNER_TEMP/planetiler"
+          rm -rf "$RUNNER_TEMP/planetiler"
+          # What the app accepts, checked before anything is signed; the record goes into the notes.
+          python3 tools/graph-builder/pmtiles_info.py check "dist/map-$SLUG.pmtiles" --slug "$SLUG" --out "dist/mapinfo-$SLUG.json"
+          cp "$SOURCES/map-sources-record.json" "dist/map-sources-$SLUG.json"
+          # The graph build below needs the disk these take.
+          rm -rf "$SOURCES"
+          (cd dist && sha256sum "map-$SLUG.pmtiles" > "map-$SLUG.pmtiles.sha256")
+          echo "### Vector map \`$SLUG\`: map-$SLUG.pmtiles, $(stat -c %s "dist/map-$SLUG.pmtiles") bytes" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build graph
+        if: ${{ steps.download.outputs.refused == '' }}
+        env:
+          SLUG: ${{ steps.region.outputs.slug }}
+        run: |
+          mkdir -p dist
+          # File-backed node index keeps RAM free for the graph arrays on large states.
+          python3 tools/graph-builder/build_graph.py "$RUNNER_TEMP/region.osm.pbf" "dist/graph-$SLUG.agr" \
+            --region "$SLUG" --index "sparse_file_array,$RUNNER_TEMP/nodes.idx"
+          rm -f "$RUNNER_TEMP/nodes.idx" "$RUNNER_TEMP/region.osm.pbf"
+
+      - name: Compress and report
+        if: ${{ steps.download.outputs.refused == '' }}
+        env:
+          SLUG: ${{ steps.region.outputs.slug }}
+        run: |
+          agr="dist/graph-$SLUG.agr"
+          file="$agr.gz"
+          read -r version nodes edges shape <<< "$(od -An -tu4 -j4 -N16 "$agr")"
+          raw=$(stat -c %s "$agr")
+          gzip -9 -f "$agr"
+          (cd dist && sha256sum "graph-$SLUG.agr.gz" > "graph-$SLUG.agr.gz.sha256")
+          size=$(stat -c %s "$file")
+
+      - name: Report
+        if: ${{ steps.download.outputs.refused == '' }}
+        env:
+          SLUG: ${{ steps.region.outputs.slug }}
+        run: |
+          agr="dist/graph-$SLUG.agr"
+          file="$agr.gz"
+          read -r version nodes edges shape <<< "$(zcat "$file" | od -An -tu4 -j4 -N16)"
+          raw=$(zcat "$file" | wc -c)
+          size=$(stat -c %s "$file")
+          echo "AGR version $version: $nodes nodes, $edges edges, $shape shape points"
+          echo "uncompressed $raw bytes, compressed $size bytes"
+          {
+            echo "### Road graph \`$SLUG\`"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Nodes | $nodes |"
+            echo "| Edges | $edges |"
+            echo "| Shape points | $shape |"
+            echo "| Uncompressed | $raw bytes |"
+            echo "| graph-$SLUG.agr.gz | $size bytes |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The graph and the vector map go straight to publish; sign gets only what is signed
+      # (their checksum files and the plate-reader list) and the records for the notes.
+      - name: Keep the graph
+        if: ${{ steps.download.outputs.refused == '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: graph-${{ steps.region.outputs.slug }}
+          path: dist/graph-${{ steps.region.outputs.slug }}.agr.gz
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Keep the vector map
+        if: ${{ steps.download.outputs.refused == '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vector-${{ steps.region.outputs.slug }}
+          path: dist/map-${{ steps.region.outputs.slug }}.pmtiles
+          if-no-files-found: error
+          retention-days: 3
+          # Tiles inside a PMTiles file are already gzipped.
+          compression-level: 0
+
+      - name: Keep what is signed
+        if: ${{ steps.download.outputs.refused == '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tosign-${{ steps.region.outputs.slug }}
+          path: |
+            dist/graph-${{ steps.region.outputs.slug }}.agr.gz.sha256
+            dist/map-${{ steps.region.outputs.slug }}.pmtiles.sha256
+            dist/cameras-${{ steps.region.outputs.slug }}.json.gz
+            dist/source-${{ steps.region.outputs.slug }}.json
+            dist/mapinfo-${{ steps.region.outputs.slug }}.json
+            dist/map-sources-${{ steps.region.outputs.slug }}.json
+          if-no-files-found: error
+          retention-days: 3

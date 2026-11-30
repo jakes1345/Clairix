@@ -11,6 +11,7 @@ import android.location.Location
 import android.net.ConnectivityManager
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.clairix.analysis.FixRequest
@@ -63,12 +64,26 @@ sealed interface GraphState {
 /** Where a search's results came from. */
 enum class SearchSource { NONE, OFFLINE, ONLINE }
 
-/** What a map download would cost, asked before it starts; see [NavViewModel.prepareDownload]. */
+/**
+ * What a map download would cost, asked before it starts: the road graph
+ * ([NavViewModel.prepareDownload]) or the optional offline vector map
+ * ([NavViewModel.prepareVectorDownload]).
+ */
 sealed interface DownloadPrompt {
     val region: MapRegion
 
-    /** The published map is being weighed. */
-    data class Checking(override val region: MapRegion) : DownloadPrompt
+    /** The published map is being weighed; [vector] for the offline vector map. */
+    data class Checking(override val region: MapRegion, val vector: Boolean = false) : DownloadPrompt
+
+    /** The offline vector map's cost, as [MapDownloads.vectorPlan] works it out. */
+    data class VectorReady(
+        override val region: MapRegion,
+        /** Null when the map's size could not be read (no connection, or GitHub did not answer). */
+        val published: PublishedVectorMap?,
+        val plan: MapDownloads.Plan,
+        /** Whether this state's vector map is already on the phone. */
+        val installed: Boolean,
+    ) : DownloadPrompt
 
     data class Ready(
         override val region: MapRegion,
@@ -122,6 +137,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         /** Per region: when its published map was last compared with the one on the phone, and what was found. */
         const val KEY_UPDATE_CHECKED = "update_checked_"
         const val KEY_UPDATE_SEEN = "update_seen_"
+        /** Per region: when its published vector map was last compared with the one on the phone, and whether it differed. */
+        const val KEY_VECTOR_CHECKED = "vector_checked_"
+        const val KEY_VECTOR_STALE = "vector_stale_"
         /** How long the size and date of a published map may take to read before the download is offered without them. */
         const val PROBE_TIMEOUT_MS = 15_000L
         const val DEFAULT_FUEL_PRICE = 3.50f
@@ -159,6 +177,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx: Context get() = getApplication()
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val store = GraphStore(app)
+    private val vectorStore = VectorMapStore(app)
     private val geocoder = Geocoder(app)
 
     private val session = MutableStateFlow<Session?>(null)
@@ -170,6 +189,17 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     val installed: StateFlow<List<InstalledRegion>> = _installed.asStateFlow()
 
     val download: StateFlow<GraphDownload> = store.progress
+
+    private val _vectorMaps = MutableStateFlow<List<InstalledVectorMap>>(emptyList())
+    /** The offline vector maps on the phone. */
+    val vectorMaps: StateFlow<List<InstalledVectorMap>> = _vectorMaps.asStateFlow()
+
+    /** Where an offline vector map download stands. */
+    val vectorDownload: StateFlow<GraphDownload> = vectorStore.progress
+
+    private val _vectorUpdates = MutableStateFlow<Set<String>>(emptySet())
+    /** States whose published vector map differs from the one on the phone ([MapDownloads.vectorOffer]). */
+    val vectorUpdates: StateFlow<Set<String>> = _vectorUpdates.asStateFlow()
     val regions: List<MapRegion> = GraphStore.US_STATES
 
     private val _location = MutableStateFlow<Location?>(null)
@@ -285,6 +315,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     private var routeJob: Job? = null
     private var reverseJob: Job? = null
     private var promptJob: Job? = null
+    private var vectorJob: Job? = null
 
     /** Gives back routing memory when Android asks; see [NavMemory]. */
     private val memoryCallbacks = object : ComponentCallbacks2 {
@@ -374,6 +405,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** Lists the graphs on disk (reads each file's header) off the main thread. */
     private suspend fun refreshInstalled() {
         _installed.value = withContext(Dispatchers.IO) { store.installed() }
+        _vectorMaps.value = withContext(Dispatchers.IO) { vectorStore.installed() }
         showKnownUpdates()
     }
 
@@ -389,19 +421,84 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         promptJob = viewModelScope.launch {
             val published = withTimeoutOrNull(PROBE_TIMEOUT_MS) { publishedOrNull(region.slug) }
             val installed = _installed.value.firstOrNull { it.slug == region.slug }
-            val free = withContext(Dispatchers.IO) { runCatching { ctx.filesDir.usableSpace }.getOrDefault(0L) }
+            val free = freeSpace()
             val plan = MapDownloads.plan(published?.compressedBytes, published?.unpackedBytes, free, metered(), installed != null)
             if (installed != null && published != null) rememberPublished(published, System.currentTimeMillis())
             _downloadPrompt.value = DownloadPrompt.Ready(region, published, plan, installed?.builtAtEpochSec)
         }
     }
 
+    /**
+     * Weighs [region]'s published offline vector map, as [prepareDownload] does its road
+     * graph: its size, the phone's free space and whether the connection is metered, shown
+     * before anything is downloaded.
+     */
+    fun prepareVectorDownload(region: MapRegion) {
+        if (vectorJob?.isActive == true) return
+        promptJob?.cancel()
+        _downloadPrompt.value = DownloadPrompt.Checking(region, vector = true)
+        promptJob = viewModelScope.launch {
+            val published = withTimeoutOrNull(PROBE_TIMEOUT_MS) { publishedVectorOrNull(region.slug) }
+            val installed = _vectorMaps.value.any { it.slug == region.slug }
+            val free = freeSpace()
+            val plan = MapDownloads.vectorPlan(published?.bytes, free, metered(), installed)
+            _downloadPrompt.value = DownloadPrompt.VectorReady(region, published, plan, installed)
+        }
+    }
+
+    private suspend fun publishedVectorOrNull(slug: String): PublishedVectorMap? = try {
+        vectorStore.published(slug)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Free space where the maps are kept (the road maps and the offline maps share the app's data partition). */
+    private suspend fun freeSpace(): Long = withContext(Dispatchers.IO) { runCatching { ctx.filesDir.usableSpace }.getOrDefault(0L) }
+
     /** Starts the download [downloadPrompt] offered, if there is room for it. */
     fun confirmDownload() {
-        val p = _downloadPrompt.value as? DownloadPrompt.Ready ?: return
-        if (!p.plan.enoughSpace) return
-        _downloadPrompt.value = null
-        downloadRegion(p.region)
+        when (val p = _downloadPrompt.value) {
+            is DownloadPrompt.Ready -> if (p.plan.enoughSpace) {
+                _downloadPrompt.value = null
+                downloadRegion(p.region)
+            }
+            is DownloadPrompt.VectorReady -> if (p.plan.enoughSpace) {
+                _downloadPrompt.value = null
+                downloadVector(p.region)
+            }
+            else -> Unit
+        }
+    }
+
+    /** Downloads [region]'s offline vector map; every map in the app draws from it once it is installed. */
+    private fun downloadVector(region: MapRegion) {
+        if (vectorJob?.isActive == true) return
+        vectorJob = viewModelScope.launch {
+            vectorStore.download(region.slug).onSuccess {
+                prefs.edit { putLong(KEY_VECTOR_CHECKED + region.slug, System.currentTimeMillis()).remove(KEY_VECTOR_STALE + region.slug) }
+                refreshInstalled()
+                showKnownUpdates()
+            }.onFailure { e ->
+                messageChannel.trySend("${region.name} offline map: ${e.message ?: "download failed"}")
+            }
+        }
+    }
+
+    fun cancelVectorDownload() {
+        vectorJob?.cancel()
+        vectorJob = null
+    }
+
+    /** Removes [slug]'s offline vector map; the maps go back to the tile server if it was the last. */
+    fun deleteVector(slug: String) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { vectorStore.delete(slug) }
+            if (!ok) messageChannel.trySend("Could not delete the ${regionName(slug)} offline map")
+            prefs.edit { remove(KEY_VECTOR_CHECKED + slug).remove(KEY_VECTOR_STALE + slug) }
+            refreshInstalled()
+        }
     }
 
     fun dismissDownload() {
@@ -435,7 +532,30 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             val published = publishedOrNull(r.slug) ?: continue
             rememberPublished(published, now)
         }
+        checkVectorUpdates(now)
         showKnownUpdates()
+    }
+
+    /**
+     * The offline vector maps' half of [checkForUpdates]: the same weekly, unmetered check of
+     * the signed checksum against the one recorded at install. A map whose checksum differs
+     * is offered as an update ([vectorUpdates]); one that does not verify, or no connection,
+     * leaves it for next time.
+     */
+    private suspend fun checkVectorUpdates(now: Long) {
+        for (m in _vectorMaps.value) {
+            if (!MapDownloads.updateCheckDue(prefs.getLong(KEY_VECTOR_CHECKED + m.slug, 0L), now, metered())) continue
+            val signed = try {
+                vectorStore.publishedChecksum(m.slug)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                continue
+            }
+            val recorded = withContext(Dispatchers.IO) { vectorStore.recordedChecksum(m.slug) }
+            val offer = MapDownloads.vectorOffer(installed = true, recorded = recorded, published = signed)
+            prefs.edit { putLong(KEY_VECTOR_CHECKED + m.slug, now).putBoolean(KEY_VECTOR_STALE + m.slug, offer == MapDownloads.VectorOffer.UPDATE) }
+        }
     }
 
     /** [GraphStore.publishedChecksum], or null when it could not be read or did not verify. */
@@ -472,6 +592,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The regions on the phone whose last-seen published map is newer than theirs. */
     private fun showKnownUpdates() {
+        _vectorUpdates.value = _vectorMaps.value.filter { prefs.getBoolean(KEY_VECTOR_STALE + it.slug, false) }.map { it.slug }.toSet()
         _updates.value = _installed.value.mapNotNull { r ->
             val parts = prefs.getString(KEY_UPDATE_SEEN + r.slug, null)?.split('|') ?: return@mapNotNull null
             if (parts.size != 3) return@mapNotNull null
@@ -594,7 +715,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             closeSession()
         }
         viewModelScope.launch {
-            val ok = withContext(Dispatchers.IO) { store.delete(slug) }
+            // The state's offline vector map goes with its road map: one Delete frees both.
+            val ok = withContext(Dispatchers.IO) { store.delete(slug) and vectorStore.delete(slug) }
+            prefs.edit { remove(KEY_VECTOR_CHECKED + slug).remove(KEY_VECTOR_STALE + slug) }
             if (!ok) messageChannel.trySend("Could not delete the ${regionName(slug)} map")
             refreshInstalled()
             val current = _graph.value
@@ -1089,6 +1212,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         setLocationActive(false)
         loadJob?.cancel()
         downloadJob?.cancel()
+        vectorJob?.cancel()
         promptJob?.cancel()
         closeSession()
         super.onCleared()

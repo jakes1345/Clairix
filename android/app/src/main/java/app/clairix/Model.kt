@@ -114,6 +114,10 @@ data class ScanStatus(
     val lat: Double? = null,
     val lon: Double? = null,
     val travelledM: Double = 0.0,
+    /** When the fix in [lat]/[lon] was taken ([app.clairix.analysis.Fix.time]); 0 before the first. */
+    val fixAt: Long = 0L,
+    /** That fix's accuracy in metres, when it reported one. */
+    val fixAccuracyM: Float? = null,
     val error: String? = null,
     val nearbyCount: Int = 0,  // total BLE devices in range including transient ones
     /** When the last Bluetooth advertisement reached the scanner; 0 before the first. */
