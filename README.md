@@ -129,11 +129,14 @@ keep working with no connection, and so does searching for a road: the map's
 road names are indexed on the phone, and a dropped pin is named after the
 nearest road from the same map, so a destination is never sent anywhere to be
 found or named. Searching online for an address or a place is a separate tap
-that says it sends the text to OpenStreetMap. The map's background tiles come
-from OpenStreetMap's servers when you are online, which see your IP address and
-the area you are looking at; they are not part of the download, so offline the
-map shows only the areas you looked at before (up to 64 MB of them), and the
-route line on a blank background anywhere else. The GPS track never leaves the
+that says it sends the text to OpenStreetMap. Each state also has an optional
+offline map: with one installed, every map in Clairix is drawn from the phone,
+with or without a connection, and no tile server sees where you look
+([docs/OFFLINE-MAPS.md](docs/OFFLINE-MAPS.md)). Without one, the map's
+background tiles come from OpenStreetMap's servers when you are online, which
+see your IP address and the area you are looking at, and offline the map shows
+only the areas you looked at before (up to 64 MB of them), and the route line on
+a blank background anywhere else. The GPS track never leaves the
 phone, and roughly the first kilometre of a trip (a distance that varies from
 trip to trip) and its final approach are never reported to traffic. Spoken
 directions use a voice that works offline when the phone has one; when it has
@@ -168,6 +171,14 @@ Read this part twice.
   satellite receiver alone, at the cost of slower fixes and often none
   indoors. A phone without Google Play services uses Android's own location
   service.
+- **A future quantum computer reading what was recorded today.** Every key
+  agreement in Clairix (the sealed envelope, the Olm session inside it, call
+  media, Tor) uses elliptic-curve Diffie-Hellman, which a large enough quantum
+  computer could break. A state that keeps the envelopes it can reach (the
+  relay's host, the network) and later has such a machine could read them. The
+  messages are not protected against that yet. A hybrid X25519 plus ML-KEM seal
+  is designed (`docs/PQ-SEALING-DESIGN.md`) and not built; call media would
+  still need separate work.
 - **Traffic analysis.** Anyone watching the network sees that your phone
   talks to the relay and when. Envelopes are padded to a few fixed sizes, and
   "Cover traffic" (Comms settings, off by default) sends envelopes nobody

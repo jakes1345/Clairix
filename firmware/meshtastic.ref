@@ -1,0 +1,7 @@
+# The Meshtastic firmware release Clairix's build is made from: the latest stable 2.x release
+# (api.meshtastic.org/github/firmware/list, "stable") when this was pinned. build.sh clones this
+# tag and refuses to build if it does not resolve to this commit. To move to a newer release, change
+# both lines, then check that patches/0001-clairix-sweep-hooks.patch still applies and the radio
+# layer it hooks (src/mesh/RadioLibInterface.*) still works the way the module expects.
+MESHTASTIC_TAG=v2.7.26.54e0d8d
+MESHTASTIC_COMMIT=54e0d8d0ab2ff56b3a9ce967e53f79e49af560fb
