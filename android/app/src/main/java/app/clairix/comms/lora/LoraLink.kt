@@ -18,6 +18,7 @@ import android.content.Context
 import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
+import app.clairix.analysis.Fix
 import app.clairix.comms.mesh.MeshProtocol
 import app.clairix.comms.mesh.MeshStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +68,10 @@ class LoraLink(
     private val onDeliver: (ByteArray) -> Unit,
     private val status: MutableStateFlow<LoraStatus>,
     private val planner: LoraPlanner = LoraPlanner(),
+    /** The tracker sweep, which outlives this link; null leaves the sweep port unheard. */
+    private val sweep: LoraSweep? = null,
+    /** Where the phone is and its odometer, for placing what a sweep hears. */
+    private val position: () -> Pair<Fix?, Double> = { null to 0.0 },
 ) {
     private val app = context.applicationContext
     private val exec = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "clairix-lora").apply { isDaemon = true } }
@@ -89,13 +94,44 @@ class LoraLink(
     private var backoffMs = MIN_BACKOFF_MS
     private var tickTask: ScheduledFuture<*>? = null
     private var retryTask: ScheduledFuture<*>? = null
+    private var sweepTask: ScheduledFuture<*>? = null
 
-    fun start() = exec.execute { stopped = false; connect() }
+    fun start() = exec.execute {
+        stopped = false
+        connect()
+        if (sweep != null) {
+            sweepTask = exec.scheduleWithFixedDelay(Runnable { sweep.tick(System.currentTimeMillis()) }, SWEEP_TICK_S, SWEEP_TICK_S, TimeUnit.SECONDS)
+        }
+    }
+
+    /**
+     * Asks the radio for a tracker sweep of [seconds] (docs/LORA-SWEEP.md). Only once
+     * the radio is ready and has said its node number: the request goes to that node.
+     * Returns false when it could not be sent.
+     */
+    fun startSweep(seconds: Int): Boolean {
+        val s = sweep ?: return false
+        val st = status.value
+        if (st.state != LoraStatus.State.READY || st.nodeNum == 0) return false
+        exec.execute { sendSweep(s.start(seconds, System.currentTimeMillis())) }
+        return true
+    }
+
+    /** Asks the radio to end the sweep now. */
+    fun stopSweep() {
+        val s = sweep ?: return
+        exec.execute { sendSweep(s.stop()) }
+    }
+
+    private fun sendSweep(payload: ByteArray) {
+        if (gatt == null || myNode == 0) return
+        enqueue(Op.Write(MeshtasticProto.toNode(myNode, payload, MeshtasticProto.CLAIRIX_SWEEP_PORT, random.nextInt(Int.MAX_VALUE - 1) + 1)))
+    }
 
     fun stop() {
         exec.execute {
             stopped = true
-            tickTask?.cancel(false); retryTask?.cancel(false)
+            tickTask?.cancel(false); retryTask?.cancel(false); sweepTask?.cancel(false)
             close()
             status.update { it.copy(state = LoraStatus.State.OFF) }
         }
@@ -118,6 +154,8 @@ class LoraLink(
     }
 
     private fun close() {
+        // The firmware gives the radio back to the mesh when the phone goes; the sweep is over.
+        sweep?.disconnected()
         runCatching { gatt?.disconnect() }
         runCatching { gatt?.close() }
         gatt = null
@@ -299,6 +337,14 @@ class LoraLink(
     }
 
     private fun heard(p: MeshtasticProto.FromRadio.Packet) {
+        if (p.port == MeshtasticProto.CLAIRIX_SWEEP_PORT) {
+            // Only the radio itself speaks the sweep: the contract has it send from its own node number.
+            if (sweep != null && myNode != 0 && p.from == myNode) {
+                val (fix, travelled) = position()
+                sweep.onPayload(p.payload, System.currentTimeMillis(), fix, travelled)
+            }
+            return
+        }
         if (p.port != MeshtasticProto.CLAIRIX_PORT || (myNode != 0 && p.from == myNode)) return
         val now = System.currentTimeMillis()
         val b = reassembler.add(p.payload, now) ?: return
@@ -317,6 +363,8 @@ class LoraLink(
     /** Sends what the planner allows of what the phone carries. */
     private fun tick() {
         if (status.value.state != LoraStatus.State.READY) return
+        // The radio queues mesh traffic during a sweep and sends none; filling its queue helps nobody.
+        if (sweep?.status?.value?.active == true) return
         val now = System.currentTimeMillis()
         for (b in planner.pick(store.snapshot(now), now)) {
             val parts = LoraFrames.split(b)
@@ -332,6 +380,7 @@ class LoraLink(
         private const val TAG = "LoraLink"
         private const val WANT_MTU = 512
         private const val TICK_S = 60L
+        private const val SWEEP_TICK_S = 5L
         private const val CONFIG_POLL_MS = 250L
         /** Meshtastic's default: each packet is passed on at most three times. */
         private const val HOP_LIMIT = 3
