@@ -1,8 +1,9 @@
 name: Maps build
 
 # One round of the Maps workflow's build (.github/workflows/maps.yml calls this up to three
-# times): per region, downloads the OpenStreetMap extract, builds the graph and the
-# plate-reader list, and hands them on as artifacts for sign and publish. No secrets.
+# times): per region, downloads the OpenStreetMap extract, builds the graph, the
+# plate-reader list and the offline vector map, and hands them on as artifacts for sign
+# and publish. No secrets.
 #
 # download.geofabrik.de refuses every connection from some GitHub runners (it blocks whole
 # /24 networks that have made too many requests, and runners share networks), while the
@@ -33,7 +34,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -108,6 +109,22 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      # Planetiler, which builds the vector map, needs Java 21 or newer.
+      - if: ${{ steps.download.outputs.refused == '' }}
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Planetiler and the Natural Earth, lake and sea data it builds the vector map with,
+      # downloaded once for the whole run by the map-sources job (maps.yml), each pinned file
+      # checked against tools/graph-builder/map-sources.json.
+      - if: ${{ steps.download.outputs.refused == '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: map-sources
+          path: ${{ runner.temp }}/map-sources
+
       # The plate readers (Flock and others) mapped in the same extract, as a small
       # file beside the graph; the app shows them, warns of them and routes around them.
       - name: Extract plate readers
@@ -117,6 +134,38 @@ jobs:
         run: |
           mkdir -p dist
           python3 tools/graph-builder/extract_cameras.py "$RUNNER_TEMP/region.osm.pbf" "dist/cameras-$SLUG.json.gz" --region "$SLUG"
+
+      # The offline vector map of the same extract: OpenMapTiles-schema vector tiles from zoom 0
+      # to 14 (the app draws deeper zooms from zoom 14's), in one PMTiles file the app reads in
+      # place. Planetiler rather than tilemaker: it builds the OpenMapTiles schema itself, sea and
+      # Natural Earth included, and with its node map on disk (--storage=mmap) California's
+      # extract builds in a few gigabytes of heap on a standard runner. Built before the graph,
+      # whose node index needs the disk Planetiler's temporary files free when it exits.
+      # --languages=en keeps name and name_en and drops the other languages' names, which the
+      # app's style does not draw.
+      - name: Build vector map
+        if: ${{ steps.download.outputs.refused == '' }}
+        env:
+          SLUG: ${{ steps.region.outputs.slug }}
+          SOURCES: ${{ runner.temp }}/map-sources
+        run: |
+          mkdir -p dist
+          java -Xmx6g -jar "$SOURCES/planetiler.jar" \
+            --osm-path="$RUNNER_TEMP/region.osm.pbf" --output="dist/map-$SLUG.pmtiles" \
+            --download=false --force \
+            --water-polygons-path="$SOURCES/water-polygons-split-3857.zip" \
+            --natural-earth-path="$SOURCES/natural_earth_vector.sqlite.zip" \
+            --lake-centerlines-path="$SOURCES/lake_centerline.shp.zip" \
+            --minzoom=0 --maxzoom=14 --languages=en \
+            --storage=mmap --nodemap-type=sparsearray --tmpdir="$RUNNER_TEMP/planetiler"
+          rm -rf "$RUNNER_TEMP/planetiler"
+          # What the app accepts, checked before anything is signed; the record goes into the notes.
+          python3 tools/graph-builder/pmtiles_info.py check "dist/map-$SLUG.pmtiles" --slug "$SLUG" --out "dist/mapinfo-$SLUG.json"
+          cp "$SOURCES/map-sources-record.json" "dist/map-sources-$SLUG.json"
+          # The graph build below needs the disk these take.
+          rm -rf "$SOURCES"
+          (cd dist && sha256sum "map-$SLUG.pmtiles" > "map-$SLUG.pmtiles.sha256")
+          echo "### Vector map \`$SLUG\`: map-$SLUG.pmtiles, $(stat -c %s "dist/map-$SLUG.pmtiles") bytes" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build graph
         if: ${{ steps.download.outputs.refused == '' }}
@@ -166,8 +215,8 @@ jobs:
             echo "| graph-$SLUG.agr.gz | $size bytes |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The graph itself goes straight to publish; sign gets only what is signed
-      # (the graph's checksum file and the plate-reader list) and the extract's record.
+      # The graph and the vector map go straight to publish; sign gets only what is signed
+      # (their checksum files and the plate-reader list) and the records for the notes.
       - name: Keep the graph
         if: ${{ steps.download.outputs.refused == '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -177,6 +226,17 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+      - name: Keep the vector map
+        if: ${{ steps.download.outputs.refused == '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vector-${{ steps.region.outputs.slug }}
+          path: dist/map-${{ steps.region.outputs.slug }}.pmtiles
+          if-no-files-found: error
+          retention-days: 3
+          # Tiles inside a PMTiles file are already gzipped.
+          compression-level: 0
+
       - name: Keep what is signed
         if: ${{ steps.download.outputs.refused == '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -184,7 +244,10 @@ jobs:
           name: tosign-${{ steps.region.outputs.slug }}
           path: |
             dist/graph-${{ steps.region.outputs.slug }}.agr.gz.sha256
+            dist/map-${{ steps.region.outputs.slug }}.pmtiles.sha256
             dist/cameras-${{ steps.region.outputs.slug }}.json.gz
             dist/source-${{ steps.region.outputs.slug }}.json
+            dist/mapinfo-${{ steps.region.outputs.slug }}.json
+            dist/map-sources-${{ steps.region.outputs.slug }}.json
           if-no-files-found: error
           retention-days: 3
