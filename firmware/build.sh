@@ -8,7 +8,7 @@
 #   firmware/build.sh test               host-side test of the channel plans and message codec only (g++)
 #   firmware/build.sh prepare            test, then a patched Meshtastic tree, without building
 #   firmware/build.sh ENV [ENV...]       test, prepare, then `pio run` for each PlatformIO env
-#                                        (heltec-v3, rak4631, tbeam, or any other Meshtastic env)
+#                                        (heltec-v3, heltec-v4, rak4631, tbeam, or any other Meshtastic env)
 #
 # Steps: compile and run firmware/test/test_sweep_plan.cpp; clone the tag in meshtastic.ref (shallow)
 # and check it is the pinned commit; check the Meshtastic region codes the plans rely on; copy

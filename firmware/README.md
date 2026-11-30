@@ -20,19 +20,22 @@ Built and published as CI artifacts (`.github/workflows/firmware.yml`) for:
 | Board | PlatformIO env | Radio | Files |
 |---|---|---|---|
 | Heltec WiFi LoRa 32 V3 | `heltec-v3` | SX1262 | `.bin` (update), `.factory.bin` (full image) |
+| Heltec WiFi LoRa 32 V4 | `heltec-v4` | SX1262, with a GC1109 or KCT8103L front end | `.bin`, `.factory.bin` |
 | RAK WisBlock 4631 | `rak4631` | SX1262 | `.uf2` (drag and drop), `.zip` (Bluetooth DFU), `.hex` |
 | LILYGO T-Beam | `tbeam` | SX1262, or SX1276 on older boards | `.bin`, `.factory.bin` |
 
 The sweep is written against RadioLib's generic radio interface, so any Meshtastic board with an
 SX126x, SX127x or LR11x0 radio should work: `firmware/build.sh <env>` builds any Meshtastic env.
-Only the three above are built in CI. SX127x support is compiled into `tbeam` but has not been
-tried on a radio.
+Only the four above are built in CI. SX127x support is compiled into `tbeam` but has not been
+tried on a radio, and neither has the Heltec V4. The sweep only receives, and the V4's front end
+stays in receive mode while it does: Meshtastic leaves it there before the sweep takes the radio
+(`setStandby()` does not touch it), and the sweep never transmits.
 
 ## Build
 
 ```sh
 python3 -m pip install --require-hashes -r firmware/requirements.txt   # PlatformIO, adafruit-nrfutil
-firmware/build.sh heltec-v3 rak4631 tbeam
+firmware/build.sh heltec-v3 heltec-v4 rak4631 tbeam
 ls firmware/out/*/
 ```
 
@@ -80,7 +83,7 @@ Build with `-DMESHTASTIC_EXCLUDE_CLAIRIX_SWEEP=1` and the result is stock Meshta
 The radio must already have its Meshtastic region set (US, EU_868, ANZ, ...); the sweep uses it to
 choose a channel plan.
 
-- **Heltec V3, T-Beam** (already running Meshtastic 2.7): keep the settings and write the app image
+- **Heltec V3, Heltec V4, T-Beam** (already running Meshtastic 2.7): keep the settings and write the app image
   at the update offset:
   `esptool --chip esp32s3 --baud 921600 write-flash 0x10000 clairix-firmware-heltec-v3-<version>.bin`
   (`--chip esp32` for the T-Beam). For a blank board, run Meshtastic's `bin/device-install.sh` from
@@ -173,7 +176,7 @@ code in this directory is © the Clairix contributors.
 
 ## Checked only on a real radio
 
-The host test covers the channel plans and the message encoding, and CI checks that the three
+The host test covers the channel plans and the message encoding, and CI checks that the four
 boards build. These need a radio, and most of them a LoRaWAN tracker, to check:
 
 1. START and STOP from the Clairix app reach the module, and STATUS comes back with the right region
@@ -195,3 +198,5 @@ boards build. These need a radio, and most of them a LoRaWAN tracker, to check:
 9. A long SF12 frame (EU868) is not cut off by a slot change.
 10. Battery draw while sweeping (the receiver is on continuously, not duty-cycled as Meshtastic
     does).
+11. The Heltec V4 hears tracker frames through its front end's LNA (Meshtastic's `fem_lna_mode`
+    left at its default) as well as a V3 next to it does.
