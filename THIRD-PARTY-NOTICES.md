@@ -75,7 +75,7 @@ the Android targets the app is built for. Each licence below is the text of
 the crate's own licence file, with its copyright lines; where a crate ships no
 file for the licence it is used under, it is that licence's standard text.
 
-- Apache License 2.0 (Apache-2.0): 335 crates
+- Apache License 2.0 (Apache-2.0): 328 crates
 - MIT License (MIT): 89 crates
 - ISC License (ISC): 21 crates
 - Unicode License v3 (Unicode-3.0): 19 crates
@@ -508,7 +508,7 @@ Used by: deranged 0.5.9
 
 ### Apache License 2.0
 
-Used by: cmov 0.5.4, ctutils 0.4.7, derive-where 1.7.0, serdect 0.4.3, static_assertions 1.1.0, utf8_iter 1.0.4, zeroize 1.9.1, zeroize_derive 1.5.0
+Used by: cmov 0.5.4, ctutils 0.4.7, derive-where 1.7.0, serdect 0.4.3, static_assertions 1.1.0, utf8_iter 1.0.4, zeroize 1.9.2, zeroize_derive 1.5.0
 
 ````
 
@@ -5189,7 +5189,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: arrayvec 0.7.8, asn1-rs-derive 0.6.0, asn1-rs 0.7.2, assert_matches 1.5.0, async-compression 0.4.51, atomic 0.5.3, atomic 0.6.1, base64 0.22.1, base64 0.23.1, bitflags 2.13.2, bstr 1.13.1, by_address 1.2.1, camino 1.2.6, cfg-if 1.0.5, compression-codecs 0.4.46, compression-core 0.4.34, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, curve25519-dalek-derive 0.1.1, der-parser 10.0.0, displaydoc 0.2.7, either 1.18.0, enumset 1.1.15, enumset_derive 0.15.1, equivalent 1.0.2, errno 0.3.14, event-listener 5.4.2, fastrand 2.5.0, filetime 0.2.29, flate2 1.1.10, fnv 1.0.7, form_urlencoded 1.2.2, glob 0.3.4, group 0.13.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, httparse 1.10.1, humantime-serde 1.1.1, idna 1.1.0, idna_adapter 1.2.2, imara-diff 0.2.0, indexmap 2.14.2, itertools 0.14.0, itertools 0.15.0, lazy_static 1.5.1, liblzma-sys 0.4.9, liblzma 0.4.9, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, num-bigint-dig 0.8.6, num-bigint 0.4.8, num-integer 0.1.47, num-iter 0.1.46, num-traits 0.2.19, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, plain 0.2.3, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, ring 0.17.14, rusticata-macros 4.1.0, rustix 1.1.5, rustls 0.23.46, scopeguard 1.2.0, serde_with 3.24.0, serde_with_macros 3.24.0, shellexpand 3.1.2, signal-hook-registry 1.4.8, smallvec 1.16.4, socket2 0.6.5, stable_deref_trait 1.2.1, syn 1.0.109, tempfile 3.27.0, thread_local 1.1.10, unicode-segmentation 1.13.3, unicode-xid 0.2.6, url 2.5.8
+Used by: arrayvec 0.7.8, asn1-rs-derive 0.6.0, asn1-rs 0.7.2, assert_matches 1.5.0, async-compression 0.4.51, atomic 0.5.3, atomic 0.6.1, base64 0.23.1, bitflags 2.13.2, bstr 1.13.1, by_address 1.2.1, camino 1.2.6, cfg-if 1.0.5, compression-codecs 0.4.46, compression-core 0.4.34, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, curve25519-dalek-derive 0.1.1, der-parser 10.0.0, displaydoc 0.2.7, either 1.18.0, enumset 1.1.15, enumset_derive 0.15.1, equivalent 1.0.2, errno 0.3.14, event-listener 5.4.2, fastrand 2.5.0, filetime 0.2.29, flate2 1.1.10, fnv 1.0.7, form_urlencoded 1.2.2, glob 0.3.4, group 0.13.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, httparse 1.10.1, humantime-serde 1.1.1, idna 1.1.0, idna_adapter 1.2.2, imara-diff 0.2.0, indexmap 2.14.2, itertools 0.14.0, itertools 0.15.0, lazy_static 1.5.1, liblzma-sys 0.4.9, liblzma 0.4.9, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, num-bigint-dig 0.8.6, num-bigint 0.4.8, num-integer 0.1.47, num-iter 0.1.46, num-traits 0.2.19, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, plain 0.2.3, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, ring 0.17.14, rusticata-macros 4.1.0, rustix 1.1.5, rustls 0.23.46, scopeguard 1.2.0, serde_with 3.24.0, serde_with_macros 3.24.0, shellexpand 3.1.2, signal-hook-registry 1.4.8, smallvec 1.16.4, socket2 0.6.5, stable_deref_trait 1.2.1, syn 1.0.109, tempfile 3.27.0, thread_local 1.1.10, unicode-segmentation 1.13.3, unicode-xid 0.2.6, url 2.5.8
 
 ````
                               Apache License
@@ -6233,7 +6233,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: aes 0.9.3, argon2 0.6.0, base16ct 0.2.0, base16ct 1.0.0, base64ct 1.8.3, blake2 0.11.0, block-buffer 0.10.4, block-buffer 0.12.1, block-padding 0.4.2, cbc 0.2.1, chacha20 0.10.2, chacha20 0.9.1, chacha20poly1305 0.10.1, chacha20poly1305 0.11.0, cipher 0.4.4, cipher 0.5.2, const-oid 0.10.2, const-oid 0.9.6, cpubits 0.1.1, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.5.5, crypto-common 0.1.7, crypto-common 0.2.2, ctr 0.10.1, der 0.7.10, digest 0.10.7, digest 0.11.3, elliptic-curve 0.13.8, hmac 0.12.1, hmac 0.13.0, hybrid-array 0.4.15, inout 0.1.4, inout 0.2.2, keccak 0.1.6, keccak 0.2.2, opaque-debug 0.3.1, pem-rfc7468 0.7.0, pkcs1 0.7.5, pkcs8 0.10.2, poly1305 0.8.0, poly1305 0.9.1, polyval 0.7.3, sec1 0.7.3, sha1 0.10.7, sha2 0.10.9, sha2 0.11.1, sha3 0.10.9, sha3 0.12.0, signature 2.2.0, signature 3.0.0, spki 0.7.3, sponge-cursor 0.1.0, ssh-cipher-fork-arti 0.2.0, ssh-encoding-fork-arti 0.2.0, ssh-key-fork-arti 0.6.7, universal-hash 0.5.1, universal-hash 0.6.1
+Used by: aes 0.9.3, argon2 0.6.0, base16ct 0.2.0, base16ct 1.0.0, base64ct 1.8.3, blake2 0.11.0, block-buffer 0.10.4, block-buffer 0.12.1, block-padding 0.4.2, cbc 0.2.1, chacha20 0.10.2, chacha20poly1305 0.11.0, cipher 0.4.4, cipher 0.5.2, const-oid 0.10.2, const-oid 0.9.6, cpubits 0.1.1, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.5.5, crypto-common 0.1.7, crypto-common 0.2.2, ctr 0.10.1, der 0.7.10, digest 0.10.7, digest 0.11.3, elliptic-curve 0.13.8, hmac 0.12.1, hmac 0.13.0, hybrid-array 0.4.15, inout 0.1.4, inout 0.2.2, keccak 0.1.6, keccak 0.2.2, pem-rfc7468 0.7.0, pkcs1 0.7.5, pkcs8 0.10.2, poly1305 0.9.1, polyval 0.7.3, sec1 0.7.3, sha1 0.10.7, sha2 0.10.9, sha2 0.11.1, sha3 0.10.9, sha3 0.12.0, signature 2.2.0, signature 3.0.0, spki 0.7.3, sponge-cursor 0.1.0, ssh-cipher-fork-arti 0.2.0, ssh-encoding-fork-arti 0.2.0, ssh-key-fork-arti 0.6.7, universal-hash 0.6.1
 
 ````
                               Apache License
@@ -6442,7 +6442,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: aead 0.5.2, aead 0.6.1
+Used by: aead 0.6.1
 
 ````
                               Apache License
