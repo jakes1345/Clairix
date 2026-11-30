@@ -1,7 +1,7 @@
 # Asset signing
 
 Everything a phone downloads from this repository's releases is signed, and
-the app refuses what it cannot verify: the road graphs and plate-reader
+the app refuses what it cannot verify: the road graphs, offline vector maps and plate-reader
 lists (`maps-<slug>` releases), the work-zone files (`workzones`), the
 stalkerware list (`ioc`) and the relay list (`relays`). The release
 checksums (`SHA256SUMS.txt`) are signed as well. A checksum fetched from the

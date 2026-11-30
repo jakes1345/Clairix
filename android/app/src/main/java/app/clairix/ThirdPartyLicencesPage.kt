@@ -107,6 +107,11 @@ internal fun AboutCredits(onOpenLicences: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSubtle
         )
+        Text(
+            stringResource(R.string.settings_offline_map_credit),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSubtle
+        )
     }
     Text(
         stringResource(R.string.settings_the_libraries_clairix_is_built_with),

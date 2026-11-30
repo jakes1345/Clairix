@@ -6,9 +6,11 @@ usage:
       Writes, as JSON, the Geofabrik extract's URL, the MD5 Geofabrik publishes beside it (the
       Maps workflow has already checked the download against it), the download's Last-Modified
       time and the OpenStreetMap replication timestamp from the extract's own header.
-  extract_info.py notes JSON --slug SLUG --run-id ID --sha SHA
+  extract_info.py notes JSON --slug SLUG --run-id ID --sha SHA [--map JSON --sources JSON]
       Prints the maps-<slug> release notes with that record in them, so a published graph can be
-      matched to the extract and the commit it was built from.
+      matched to the extract and the commit it was built from. With --map (pmtiles_info.py check's
+      record of the region's offline vector map) and --sources (map_sources.py fetch's record),
+      the notes also say what the vector map was built with.
 
 `notes` uses the standard library alone (the publishing job installs nothing); `record` needs
 osmium, from tools/graph-builder/requirements.txt.
@@ -67,7 +69,32 @@ def record(pbf: str, md5: str, headers: str, url: str, region: str) -> dict:
     }
 
 
-def notes(info: dict, slug: str, run_id: str, sha: str) -> str:
+def map_notes(map_info: dict, sources: dict, slug: str) -> list[str]:
+    """The release notes' lines about the region's offline vector map, map-<slug>.pmtiles."""
+    lines = [
+        "",
+        f"map-{slug}.pmtiles is the offline vector map of the same extract (OpenMapTiles schema "
+        f"{map_info.get('schema') or '?'}, zoom {map_info['min_zoom']} to {map_info['max_zoom']}, "
+        f"{map_info['bytes']} bytes), built with Planetiler {map_info.get('planetiler') or '?'} from these and the extract:",
+        "",
+    ]
+    for s in sources.get("sources", []):
+        if s.get("name") == "planetiler":
+            continue
+        how = "matched its pinned SHA-256" if s.get("pinned") else (
+            "rebuilt from OpenStreetMap daily, so not pinnable; as downloaded"
+            + (f", published {s['last_modified']}" if s.get("last_modified") else ""))
+        lines.append(f"- {s['url']}: SHA-256 {s['sha256']}, {how}")
+    lines += [
+        "",
+        f"map-{slug}.pmtiles.sha256.sig is the asset key's signature of its checksum; the app checks both before it uses the map.",
+        "Vector tiles (c) OpenMapTiles (CC-BY 4.0), map data (c) OpenStreetMap contributors (ODbL).",
+    ]
+    return lines
+
+
+def notes(info: dict, slug: str, run_id: str, sha: str, map_info: dict | None = None, sources: dict | None = None) -> str:
+    extra = map_notes(map_info, sources or {}, slug) if map_info is not None else []
     return "\n".join([
         f"Road graph (format v2) for `{info['region']}`, built from the Geofabrik extract",
         f"by run {run_id} of {sha}, with the plate readers (ALPR) mapped in the same",
@@ -83,7 +110,7 @@ def notes(info: dict, slug: str, run_id: str, sha: str) -> str:
         f"graph-{slug}.agr.gz.sha256.sig and cameras-{slug}.json.gz.sig are Ed25519 signatures by the asset key",
         "(android/asset-signing.pub). They show that this repository's Maps workflow published these files;",
         "they do not show that the extract is OpenStreetMap's, since its MD5 comes from the same server as the file.",
-    ]) + "\n"
+    ] + extra) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -101,6 +128,8 @@ def main(argv: list[str] | None = None) -> int:
     nt.add_argument("--slug", required=True)
     nt.add_argument("--run-id", required=True)
     nt.add_argument("--sha", required=True)
+    nt.add_argument("--map", help="pmtiles_info.py check's record of the region's vector map")
+    nt.add_argument("--sources", help="map_sources.py fetch's record of what the vector map was built with")
     args = ap.parse_args(argv)
     if args.command == "record":
         info = record(args.pbf, args.md5, args.headers, args.url, args.region)
@@ -111,7 +140,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     with open(args.info, encoding="utf-8") as f:
         info = json.load(f)
-    sys.stdout.write(notes(info, args.slug, args.run_id, args.sha))
+    map_info = sources = None
+    if args.map:
+        with open(args.map, encoding="utf-8") as f:
+            map_info = json.load(f)
+        if args.sources:
+            with open(args.sources, encoding="utf-8") as f:
+                sources = json.load(f)
+    sys.stdout.write(notes(info, args.slug, args.run_id, args.sha, map_info, sources))
     return 0
 
 

@@ -1,6 +1,9 @@
 package app.clairix.detect
 
 import android.bluetooth.le.ScanRecord
+import androidx.core.util.forEach
+import androidx.core.util.isEmpty
+import androidx.core.util.size
 import app.clairix.Threat
 import app.clairix.TrackerType
 
@@ -16,6 +19,9 @@ private const val FIND_HUB_FRAME = 0x40
 private const val FIND_HUB_SEPARATED_FRAME = 0x41
 private val DULT_UUID = android.os.ParcelUuid.fromString("0000fcb2-0000-1000-8000-00805f9b34fb")
 private val EDDYSTONE_UUID = android.os.ParcelUuid.fromString("0000feaa-0000-1000-8000-00805f9b34fb")
+private val FAST_PAIR_UUID = android.os.ParcelUuid.fromString("0000fe2c-0000-1000-8000-00805f9b34fb")
+private const val SAMSUNG = 0x0075
+private const val AD_MANUFACTURER = 0xFF
 
 /**
  * The parts of one advertisement the signatures read, taken out of [ScanRecord] so
@@ -35,7 +41,20 @@ internal class Advert(
     /** The advertising flags byte, or -1 when the advertisement has none. */
     val flags: Int = -1,
     /** The advertised name, when there is one. */
-    val name: String? = null
+    val name: String? = null,
+    /**
+     * Every manufacturer-specific block, company id to the bytes after it. Read for the
+     * tire sensors ([TirePressure]), whose layouts sit under ids that are not their makers'.
+     */
+    val manufacturer: Map<Int, ByteArray> = emptyMap(),
+    /** Service data under Google's Fast Pair UUID (0xFE2C); three bytes while the sender is in pairing mode. */
+    val fastPair: ByteArray? = null,
+    /**
+     * The first manufacturer block under Samsung's company id (0x0075), read from the raw
+     * bytes. Samsung's earbud set-up frame carries two blocks under that id and the
+     * platform's table keeps one per id, so [manufacturer] cannot be relied on for it.
+     */
+    val samsung: ByteArray? = null
 ) {
     companion object {
         fun of(record: ScanRecord): Advert {
@@ -49,8 +68,43 @@ internal class Advert(
                 dult = record.getServiceData(DULT_UUID),
                 google = record.getServiceData(EDDYSTONE_UUID),
                 flags = record.advertiseFlags,
-                name = record.deviceName
+                name = record.deviceName,
+                manufacturer = manufacturer(record),
+                fastPair = record.getServiceData(FAST_PAIR_UUID),
+                samsung = firstManufacturerBlock(record.bytes, SAMSUNG)
             )
+        }
+
+        /**
+         * The payload of the first manufacturer-specific structure under [company] in
+         * a raw advertisement, after the two-byte company id; null when there is none
+         * or the bytes are not well-formed that far. An advertisement is a run of
+         * structures, each a length byte, a type byte and length-minus-one bytes of data.
+         */
+        fun firstManufacturerBlock(raw: ByteArray?, company: Int): ByteArray? {
+            if (raw == null) return null
+            var i = 0
+            while (i < raw.size) {
+                val length = raw[i].toInt() and 0xFF
+                if (length == 0 || i + 1 >= raw.size) return null
+                val end = i + 1 + length
+                val type = raw[i + 1].toInt() and 0xFF
+                if (type == AD_MANUFACTURER && length >= 3 && i + 3 < raw.size) {
+                    val id = (raw[i + 2].toInt() and 0xFF) or ((raw[i + 3].toInt() and 0xFF) shl 8)
+                    // A structure that runs past the end is taken as far as the bytes go.
+                    if (id == company) return raw.copyOfRange(i + 4, minOf(end, raw.size).coerceAtLeast(i + 4))
+                }
+                i = end
+            }
+            return null
+        }
+
+        private fun manufacturer(record: ScanRecord): Map<Int, ByteArray> {
+            val blocks = record.manufacturerSpecificData ?: return emptyMap()
+            if (blocks.isEmpty()) return emptyMap()
+            val out = HashMap<Int, ByteArray>(blocks.size)
+            blocks.forEach { company, payload -> payload?.let { out[company] = it } }
+            return out
         }
 
         /** The four hex digits a 16-bit UUID occupies in its 128-bit form, as a number. */
@@ -171,6 +225,15 @@ object Signatures {
         "Proximity beacon. Usually retail analytics, occasionally repurposed for tracking."
     )
 
+    val TIRE_SENSOR = TrackerType(
+        "tire_sensor", "Tire pressure sensor (TPMS)", "Valve-cap or factory Bluetooth sensor", Threat.MEDIUM,
+        "A tire pressure sensor that talks over Bluetooth: a valve-cap kit, or one of the few factory systems " +
+            "that use Bluetooth. It broadcasts the same ID for its whole life to anyone listening, but it does not " +
+            "report where it is to anybody. One that keeps turning up wherever you go is on a vehicle that keeps " +
+            "going there too, or on your own car: if it is yours, mark your car's set as yours. Most factory tire " +
+            "sensors use 315 or 433 MHz radio instead, which a phone cannot hear."
+    )
+
     val IBEACON = TrackerType(
         "ibeacon", "iBeacon", "Apple format / generic", Threat.MEDIUM,
         "Proximity beacon in Apple's iBeacon format. Shops and museums fix them to walls; cheap " +
@@ -277,6 +340,10 @@ object Signatures {
         advert.dult?.let { data ->
             if (data.size >= 2 && (data[1].toInt() and 0x01) == 0) return DULT_TRACKER
         }
+
+        // Tire sensors, before the service table: their shapes are specific (see
+        // [TirePressure]), and the valve-cap kit's company id is TomTom's.
+        if (TirePressure.read(advert) != null) return TIRE_SENSOR
 
         val shorts = advert.shorts
         if (0xFEED in shorts || 0xFEEC in shorts || 0xFD84 in shorts) return TILE
