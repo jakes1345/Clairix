@@ -1,13 +1,13 @@
 package app.clairix.nav
 
+import app.clairix.repositoryFile
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.io.File
 
 /**
  * The tile setting's format (tools/relays/check_tiles.py holds the same rules),
@@ -55,8 +55,7 @@ class TileConfigTest {
 
     @Test
     fun theSettingInTheRepositoryParses() {
-        val file = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "relays/tiles.json") }.first { it.isFile }
-        val c = TileConfig.parse(file.readText(), System.currentTimeMillis() / 1000)
+        val c = TileConfig.parse(repositoryFile("relays/tiles.json").readText(), System.currentTimeMillis() / 1000)
         assertTrue(TileConfig.REQUIRED_CREDIT in c.attribution)
     }
 
@@ -134,15 +133,32 @@ class TileConfigTest {
     }
 
     @Test
-    fun openStreetMapKeepsItsCacheAndAnotherServerGetsItsOwn() {
-        val osm = TileConfig.parse(setting().toString(), now)
-        assertEquals("Mapnik", osm.cacheName)
-        assertEquals("Mapnik", TileConfig.DEFAULT.cacheName)
-        val other = TileConfig.parse(setting().put("url", "https://tiles.example.org/{z}/{x}/{y}.png").toString(), now)
-        val third = TileConfig.parse(setting().put("url", "https://tiles.example.net/{z}/{x}/{y}.png").toString(), now)
-        assertTrue(other.cacheName.startsWith("tiles-"))
-        assertNotEquals(other.cacheName, third.cacheName)
-        assertEquals(other.cacheName, TileConfig.parse(setting().put("url", other.url).toString(), now).cacheName)
+    fun onlyTheServersOwnTilesAreRequested() {
+        val osm = TileConfig.DEFAULT
+        assertTrue(osm.isTile("https://tile.openstreetmap.org/12/2047/1361.png"))
+        assertTrue(osm.isTile(osm.tileUrl(0, 0, 0)))
+        // Another host, another path, a query added, a placeholder left in, a downgrade to http.
+        assertFalse(osm.isTile("https://tile.openstreetmap.org.example.org/12/2047/1361.png"))
+        assertFalse(osm.isTile("https://tile.openstreetmap.org/style.json"))
+        assertFalse(osm.isTile("https://tile.openstreetmap.org/12/2047/1361.png?where=here"))
+        assertFalse(osm.isTile("https://tile.openstreetmap.org/{z}/2047/1361.png"))
+        assertFalse(osm.isTile("http://tile.openstreetmap.org/12/2047/1361.png"))
+        assertFalse(osm.isTile("https://tile.openstreetmap.org/12/2047/1361xpng"))
+        val keyed = TileConfig.parse(
+            setting().put("url", "https://api.example.com/maps/256/{z}/{x}/{y}.png?key=abc123").toString(), now,
+        )
+        assertTrue(keyed.isTile("https://api.example.com/maps/256/3/4/5.png?key=abc123"))
+        assertFalse(keyed.isTile("https://api.example.com/maps/256/3/4/5.png?key=other"))
+    }
+
+    @Test
+    fun tilesAreKeptAWeekPastWhatTheServerAllows() {
+        val week = MapTiles.EXTRA_LIFETIME_MS / 1000
+        assertEquals(86_400L + week, TileConfig.cacheLifetimeSec(86_400, noStore = false, success = true, extraSec = week))
+        // No lifetime given: the week alone.
+        assertEquals(week, TileConfig.cacheLifetimeSec(-1, noStore = false, success = true, extraSec = week))
+        assertNull(TileConfig.cacheLifetimeSec(86_400, noStore = true, success = true, extraSec = week))
+        assertNull(TileConfig.cacheLifetimeSec(86_400, noStore = false, success = false, extraSec = week))
     }
 
     @Test

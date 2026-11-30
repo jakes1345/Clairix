@@ -11,7 +11,9 @@
     "dav1d": { "name": "dav1d licence (BSD-2-Clause)", "url": "https://code.videolan.org/videolan/dav1d/-/blob/master/COPYING", "files": ["dav1d.txt"] },
     "protobuf": { "name": "Protocol Buffers licence (BSD-3-Clause)", "url": "https://github.com/protocolbuffers/protobuf/blob/main/LICENSE", "files": ["protobuf.txt"] },
     "opus": { "name": "Opus licence (BSD-3-Clause)", "url": "https://opus-codec.org/license/", "files": ["opus.txt"] },
-    "public-domain": { "name": "Public domain", "text": "The authors have dedicated this code to the public domain. It carries no licence conditions." }
+    "public-domain": { "name": "Public domain", "text": "The authors have dedicated this code to the public domain. It carries no licence conditions." },
+    "MapLibre-Native-Android": { "name": "MapLibre Native Android licence (BSD-2-Clause), with the licences of the code compiled into it", "url": "https://github.com/maplibre/maplibre-native/blob/android-v13.7.1/platform/android/LICENSE.md", "files": ["MapLibre-Native-Android.txt"] },
+    "MapLibre-Gestures-Android": { "name": "MapLibre Gestures for Android licence (BSD-2-Clause)", "url": "https://github.com/maplibre/maplibre-gestures-android/blob/0.0.4/LICENSE.md", "files": ["MapLibre-Gestures-Android.txt"] }
   },
   "licenceUrls": {
     "https://www.zetetic.net/sqlcipher/license/": "SQLCipher",
@@ -19,7 +21,9 @@
   },
   "libraryLicences": {},
   "libraryTexts": {
-    "com.google.protobuf:protobuf-java": { "BSD-3-Clause": "protobuf" }
+    "com.google.protobuf:protobuf-java": { "BSD-3-Clause": "protobuf" },
+    "org.maplibre.gl:android-sdk-opengl": { "BSD-2-Clause": "MapLibre-Native-Android" },
+    "org.maplibre.gl:maplibre-android-gestures": { "BSD-2-Clause": "MapLibre-Gestures-Android" }
   },
   "linkedOnly": {
     "ASDKL": { "name": "Android Software Development Kit License", "url": "https://developer.android.com/studio/terms.html" },
@@ -39,6 +43,7 @@
     { "name": "Opus", "in": "io.getstream:stream-webrtc-android", "website": "https://opus-codec.org", "licences": ["opus"] },
     { "name": "Protocol Buffers", "in": "io.getstream:stream-webrtc-android", "website": "https://protobuf.dev", "licences": ["protobuf"] },
     { "name": "LibTomCrypt", "in": "net.zetetic:sqlcipher-android", "website": "https://www.libtom.net", "licences": ["public-domain"] },
-    { "name": "SQLite", "in": "net.zetetic:sqlcipher-android", "website": "https://www.sqlite.org", "licences": ["public-domain"] }
+    { "name": "SQLite", "in": "net.zetetic:sqlcipher-android", "website": "https://www.sqlite.org", "licences": ["public-domain"] },
+    { "name": "MapLibre Native core", "in": "org.maplibre.gl:android-sdk-opengl", "website": "https://maplibre.org", "licences": ["MapLibre-Native-Android"], "note": "libmaplibre.so: MapLibre's C++ renderer, compiled with the libraries its licence file lists (Boost, earcut, geojson-vt, protozero, RapidJSON, FreeType, HarfBuzz and others), each with its licence there." }
   ]
 }

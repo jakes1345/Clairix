@@ -42,6 +42,7 @@ against `android/asset-signing.pub` before they publish:
 |---|---|---|---|
 | `relays.json`, the relay list | `relays` | `relays.yml` | the app, before it uses a downloaded list (`comms/RelayDirectory.kt`) |
 | `graph-<region>.agr.gz.sha256`, each road graph's checksum | `maps-<region>` | `maps.yml` | the app, which then holds the graph to the checksum before installing it (`nav/GraphStore.kt`) |
+| `map-<region>.pmtiles.sha256`, each offline vector map's checksum | `maps-<region>` | `maps.yml` | the app, which then holds the vector map to the checksum before installing it (`nav/VectorMapStore.kt`) |
 | `cameras-<region>.json.gz`, each region's plate-reader list | `maps-<region>` | `maps.yml` | the app, before it uses a downloaded list (`nav/CameraFeed.kt`) |
 | `workzones-*.json.gz` and `workzones-index.json`, the work zones | `workzones` | `workzones.yml` | the app, before it uses a downloaded file (`nav/WorkZoneFeed.kt`) |
 | `ioc.json.gz`, the stalkerware list | `ioc` | `ioc.yml` | the app, before it uses a downloaded list (`analysis/StalkwareIoc.kt`) |
