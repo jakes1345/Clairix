@@ -364,7 +364,8 @@ class ScanService : LifecycleService() {
         Registry.update {
             it.copy(
                 hasFix = true, moving = track.isMoving(),
-                lat = fix.lat, lon = fix.lon, travelledM = track.travelledM
+                lat = fix.lat, lon = fix.lon, travelledM = track.travelledM,
+                fixAt = fix.time, fixAccuracyM = fix.accuracy
             )
         }
     }
@@ -1578,6 +1579,8 @@ class ScanService : LifecycleService() {
         runCatching { app.clairix.analysis.SweepPhotos.deleteAll(filesDir) }
         imsiCatcher.resetBaseline()
         tracker.clear()
+        // What tracker sweeps over LoRa heard (kept in memory only).
+        app.clairix.comms.mesh.Mesh.clearSweep()
         identities.clear()
         cadence.clear()
         vehicleTrips.clear()
