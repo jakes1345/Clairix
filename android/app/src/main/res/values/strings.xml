@@ -1916,7 +1916,7 @@
     <string name="drive_reports_go_to_your_relay_with">Reports go to your relay with your current position and are shared with other drivers.</string>
     <string name="drive_offline_road_map">Offline road map</string>
     <string name="drive_maps_cover_the_united_states_only">Maps cover the United States only for now: the 50 states, DC and Puerto Rico. Routes are planned on your phone from a road map of one state. Download your state once; routing then works without a connection, and so does searching the map\'s road names; searching online for an address or a place is a separate tap that sends the text to OpenStreetMap. Live traffic and reports use the network. Large states are big downloads, so Wi-Fi is best; the size is shown before anything is downloaded.</string>
-    <string name="drive_the_map_behind_the_route_is">The map behind the route is not part of the download: it comes from OpenStreetMap\'s servers while you are online, and only areas you looked at then are kept on the phone (up to 64 MB). Offline, anywhere else shows the route line on a blank background; directions still work.</string>
+    <string name="drive_the_map_behind_the_route_is">The map behind the route is a separate download. Without it, the map comes from OpenStreetMap\'s servers while you are online, which see the areas you look at, and only areas you looked at then are kept on the phone (up to 64 MB); offline, anywhere else shows the route line on a blank background, and directions still work. With a state\'s offline map, every map in Clairix is drawn from your phone, with or without a connection, and asks no server for anything.</string>
     <string name="drive_opening_the_map">Opening the %1$s map…</string>
     <string name="drive_the_map_could_not_be_opened">The %1$s map could not be opened</string>
     <string name="drive_delete_it_and_download_it_again">Delete it and download it again.</string>
@@ -1949,6 +1949,20 @@
     <string name="drive_installing">Installing %1$s…</string>
     <!-- MapChrome.kt -->
     <string name="drive_map_tiles_unavailable">Map tiles unavailable</string>
+    <string name="drive_offline_map_on_phone">Offline map: %1$s on this phone</string>
+    <string name="drive_offline_map_none">Offline map: not on this phone</string>
+    <string name="drive_offline_map_newer">A newer offline map is published.</string>
+    <string name="drive_offline_map_button">Offline map</string>
+    <string name="drive_offline_map_download_title">Download the %1$s offline map?</string>
+    <string name="drive_offline_map_update_title">Update the %1$s offline map?</string>
+    <string name="drive_offline_map_what">The whole map, drawn from your phone: streets and their names, water, parks and buildings, with or without a connection. Every map in Clairix uses it, and no tile server sees where you look.</string>
+    <string name="drive_offline_map_size">%1$s download, the same on this phone.</string>
+    <string name="drive_offline_map_unknown_amount">as much as the map weighs, which could not be read</string>
+    <string name="drive_offline_map_size_unknown">The offline map\'s size could not be read (no connection, or GitHub did not answer).</string>
+    <string name="drive_offline_map_downloading">Downloading the %1$s offline map</string>
+    <string name="drive_offline_map_installing">Checking and installing the %1$s offline map…</string>
+    <string name="drive_offline_map_delete_title">Delete the %1$s offline map?</string>
+    <string name="drive_offline_map_delete_text">Frees %1$s. The road map stays; you can download the offline map again later.</string>
     <!-- NavScreen.kt -->
     <string name="drive_this_connection_is_metered_mobile_data">This connection is metered (mobile data, a hotspot, or a network marked as metered): the download uses %1$s of your allowance. On unmetered Wi-Fi it uses none.</string>
     <!-- services: notifications -->

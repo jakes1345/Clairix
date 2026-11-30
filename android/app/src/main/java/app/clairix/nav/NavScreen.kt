@@ -1482,8 +1482,12 @@ private fun RegionSetup(vm: NavViewModel, onClose: (() -> Unit)?) {
     val download by vm.download.collectAsStateWithLifecycle()
     val updates by vm.updates.collectAsStateWithLifecycle()
     val prompt by vm.downloadPrompt.collectAsStateWithLifecycle()
+    val vectorMaps by vm.vectorMaps.collectAsStateWithLifecycle()
+    val vectorDownload by vm.vectorDownload.collectAsStateWithLifecycle()
+    val vectorUpdates by vm.vectorUpdates.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf<InstalledRegion?>(null) }
+    var confirmDeleteVector by remember { mutableStateOf<InstalledVectorMap?>(null) }
 
     val currentSlug = when (val g = graphState) {
         is GraphState.Ready -> g.slug
@@ -1492,6 +1496,7 @@ private fun RegionSetup(vm: NavViewModel, onClose: (() -> Unit)?) {
         GraphState.None -> null
     }
     val busy = download is GraphDownload.Downloading || download is GraphDownload.Installing
+    val vectorBusy = vectorDownload is GraphDownload.Downloading || vectorDownload is GraphDownload.Installing
     val shown = vm.regions.filter { filter.isBlank() || it.name.contains(filter.trim(), ignoreCase = true) }
 
     LazyColumn(
@@ -1535,12 +1540,15 @@ private fun RegionSetup(vm: NavViewModel, onClose: (() -> Unit)?) {
         }
 
         item { DownloadStatus(download, vm.regions, onCancel = vm::cancelDownload) }
+        item { DownloadStatus(vectorDownload, vm.regions, onCancel = vm::cancelVectorDownload, vector = true) }
 
         if (installed.isNotEmpty()) {
             item { Text(stringResource(R.string.drive_on_this_phone), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
             items(installed, key = { "installed-${it.slug}" }) { r ->
                 val newer = updates[r.slug]
+                val vector = vectorMaps.firstOrNull { it.slug == r.slug }
                 Card {
+                    Column {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(r.name, style = MaterialTheme.typography.titleMedium)
@@ -1567,6 +1575,14 @@ private fun RegionSetup(vm: NavViewModel, onClose: (() -> Unit)?) {
                             if (region != null) GhostButton(stringResource(R.string.drive_update), onClick = { vm.prepareDownload(region) }, enabled = !busy)
                         }
                         GhostButton(stringResource(R.string.settings_delete), onClick = { confirmDelete = r }, enabled = !busy)
+                    }
+                    OfflineMapRow(
+                        map = vector,
+                        update = r.slug in vectorUpdates,
+                        busy = vectorBusy,
+                        onDownload = { vm.regions.firstOrNull { it.slug == r.slug }?.let(vm::prepareVectorDownload) },
+                        onDelete = { confirmDeleteVector = vector },
+                    )
                     }
                 }
             }
@@ -1625,8 +1641,10 @@ private fun RegionSetup(vm: NavViewModel, onClose: (() -> Unit)?) {
             containerColor = ClairixTheme.colors.surfaceRaised,
             title = { Text(stringResource(R.string.drive_delete, r.name)) },
             text = {
+                // One Delete frees the road map and the state's offline map with it.
+                val vectorBytes = vectorMaps.firstOrNull { it.slug == r.slug }?.sizeBytes ?: 0L
                 Text(
-                    String.format(Locale.US, stringResource(R.string.drive_frees_0f_mb_you_can_download), r.sizeBytes / 1_048_576.0),
+                    String.format(Locale.US, stringResource(R.string.drive_frees_0f_mb_you_can_download), (r.sizeBytes + vectorBytes) / 1_048_576.0),
                 )
             },
             confirmButton = {
@@ -1634,6 +1652,38 @@ private fun RegionSetup(vm: NavViewModel, onClose: (() -> Unit)?) {
             },
             dismissButton = { GhostButton(stringResource(R.string.settings_cancel), onClick = { confirmDelete = null }) },
         )
+    }
+
+    confirmDeleteVector?.let { m ->
+        AlertDialog(
+            onDismissRequest = { confirmDeleteVector = null },
+            shape = ClairixShapes.Sheet,
+            containerColor = ClairixTheme.colors.surfaceRaised,
+            title = { Text(stringResource(R.string.drive_offline_map_delete_title, m.name)) },
+            text = { Text(stringResource(R.string.drive_offline_map_delete_text, fmtBytes(m.sizeBytes))) },
+            confirmButton = {
+                GhostButton(stringResource(R.string.settings_delete), onClick = { vm.deleteVector(m.slug); confirmDeleteVector = null }, tone = Tone.Danger)
+            },
+            dismissButton = { GhostButton(stringResource(R.string.settings_cancel), onClick = { confirmDeleteVector = null }) },
+        )
+    }
+}
+
+/** A state's offline vector map, under its road map on the regions page: what is on the phone, and the way to get it. */
+@Composable
+private fun OfflineMapRow(map: InstalledVectorMap?, update: Boolean, busy: Boolean, onDownload: () -> Unit, onDelete: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (map != null) stringResource(R.string.drive_offline_map_on_phone, fmtBytes(map.sizeBytes)) else stringResource(R.string.drive_offline_map_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (update) Text(stringResource(R.string.drive_offline_map_newer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+        if (map == null) GhostButton(stringResource(R.string.drive_offline_map_button), onClick = onDownload, enabled = !busy)
+        if (map != null && update) GhostButton(stringResource(R.string.drive_update), onClick = onDownload, enabled = !busy)
+        if (map != null) GhostButton(stringResource(R.string.settings_delete), onClick = onDelete, enabled = !busy)
     }
 }
 
@@ -1666,6 +1716,7 @@ private fun DownloadPromptDialog(prompt: DownloadPrompt, onConfirm: () -> Unit, 
             },
             confirmButton = { GhostButton(stringResource(R.string.settings_cancel), onClick = onDismiss) },
         )
+        is DownloadPrompt.VectorReady -> VectorPromptDialog(prompt, onConfirm, onDismiss)
         is DownloadPrompt.Ready -> {
             val plan = prompt.plan
             val published = prompt.published
@@ -1730,14 +1781,66 @@ private fun DownloadPromptDialog(prompt: DownloadPrompt, onConfirm: () -> Unit, 
     }
 }
 
+/**
+ * What a state's offline vector map costs, before anything is fetched: what it is, the
+ * download (the same on the phone), whether there is room, and whether the connection
+ * is metered, as for the road map ([MapDownloads.vectorPlan]).
+ */
 @Composable
-private fun DownloadStatus(download: GraphDownload, regions: List<MapRegion>, onCancel: () -> Unit) {
+private fun VectorPromptDialog(prompt: DownloadPrompt.VectorReady, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val name = prompt.region.name
+    val plan = prompt.plan
+    val lines = buildList {
+        add(stringResource(R.string.drive_offline_map_what))
+        plan.downloadBytes?.let { add(stringResource(R.string.drive_offline_map_size, fmtBytes(it))) }
+            ?: add(stringResource(R.string.drive_offline_map_size_unknown))
+        val need = plan.requiredFreeBytes
+        when {
+            need == null -> add(stringResource(R.string.drive_this_phone_has_free, fmtBytes(plan.freeBytes)))
+            plan.enoughSpace -> add(stringResource(R.string.drive_needs_free_while_it_installs_this, fmtBytes(need), fmtBytes(plan.freeBytes)))
+            else -> add(stringResource(R.string.drive_not_enough_space_it_needs_free, fmtBytes(need), fmtBytes(plan.freeBytes), fmtBytes(plan.missingBytes)))
+        }
+        if (plan.metered) {
+            add(stringResource(R.string.drive_this_connection_is_metered_mobile_data, plan.downloadBytes?.let(::fmtBytes) ?: stringResource(R.string.drive_offline_map_unknown_amount)))
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = ClairixShapes.Sheet,
+        containerColor = ClairixTheme.colors.surfaceRaised,
+        title = {
+            Text(
+                if (prompt.installed) stringResource(R.string.drive_offline_map_update_title, name) else stringResource(R.string.drive_offline_map_download_title, name),
+            )
+        },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) } } },
+        confirmButton = {
+            GhostButton(
+                when {
+                    plan.metered -> stringResource(R.string.drive_download_anyway)
+                    prompt.installed -> stringResource(R.string.drive_update)
+                    else -> stringResource(R.string.drive_download)
+                },
+                onClick = onConfirm,
+                enabled = plan.enoughSpace,
+            )
+        },
+        dismissButton = { GhostButton(stringResource(R.string.comms_not_now), onClick = onDismiss) },
+    )
+}
+
+@Composable
+private fun DownloadStatus(download: GraphDownload, regions: List<MapRegion>, onCancel: () -> Unit, vector: Boolean = false) {
     fun name(slug: String) = regions.firstOrNull { it.slug == slug }?.name ?: slug
     when (download) {
         is GraphDownload.Downloading -> Card {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.drive_downloading, name(download.slug)), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (vector) stringResource(R.string.drive_offline_map_downloading, name(download.slug)) else stringResource(R.string.drive_downloading, name(download.slug)),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                     GhostButton(stringResource(R.string.settings_cancel), onClick = onCancel)
                 }
                 val f = download.fraction
@@ -1753,7 +1856,11 @@ private fun DownloadStatus(download: GraphDownload, regions: List<MapRegion>, on
                 )
             }
         }
-        is GraphDownload.Installing -> StatusCard(stringResource(R.string.drive_installing, name(download.slug)), busy = true, onCancel = null)
+        is GraphDownload.Installing -> StatusCard(
+            if (vector) stringResource(R.string.drive_offline_map_installing, name(download.slug)) else stringResource(R.string.drive_installing, name(download.slug)),
+            busy = true,
+            onCancel = null,
+        )
         is GraphDownload.Failed -> Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
             Text(
                 "${name(download.slug)}: ${download.message}",

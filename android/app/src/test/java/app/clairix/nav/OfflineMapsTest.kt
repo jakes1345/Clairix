@@ -20,6 +20,8 @@ import java.nio.ByteOrder
  */
 class OfflineMapsTest {
 
+    private val mb = 1_048_576L
+
     /** A PMTiles v3 header laid out as Planetiler writes one, for a file of [size] bytes. */
     private fun header(
         size: Long = 5_692_996,
@@ -72,6 +74,36 @@ class OfflineMapsTest {
                 // expected
             }
         }
+    }
+
+    @Test
+    fun aVectorMapNeedsRoomForItselfAndSomeToSpare() {
+        val p = MapDownloads.vectorPlan(300 * mb, freeBytes = 1_000 * mb, metered = true, replacing = false)
+        assertEquals(300 * mb, p.downloadBytes)
+        assertEquals(300 * mb, p.installedBytes)
+        assertEquals(300 * mb + MapDownloads.SPARE_BYTES, p.requiredFreeBytes)
+        assertTrue(p.enoughSpace)
+        assertTrue(p.metered)
+        assertFalse(p.estimated)
+        val tight = MapDownloads.vectorPlan(300 * mb, freeBytes = 350 * mb, metered = false, replacing = true)
+        assertFalse(tight.enoughSpace)
+        assertEquals(50 * mb, tight.missingBytes)
+        // Unknown size: offered, with the free space shown, and the owner decides.
+        val unknown = MapDownloads.vectorPlan(null, freeBytes = 10 * mb, metered = true, replacing = false)
+        assertNull(unknown.requiredFreeBytes)
+        assertTrue(unknown.enoughSpace)
+    }
+
+    @Test
+    fun anUpdateIsOfferedOnlyWhenTheSignedChecksumDiffers() {
+        val a = "a".repeat(64)
+        val b = "b".repeat(64)
+        assertEquals(MapDownloads.VectorOffer.DOWNLOAD, MapDownloads.vectorOffer(installed = false, recorded = null, published = a))
+        assertEquals(MapDownloads.VectorOffer.CURRENT, MapDownloads.vectorOffer(installed = true, recorded = a, published = a.uppercase()))
+        assertEquals(MapDownloads.VectorOffer.UPDATE, MapDownloads.vectorOffer(installed = true, recorded = a, published = b))
+        assertEquals(MapDownloads.VectorOffer.UPDATE, MapDownloads.vectorOffer(installed = true, recorded = null, published = b))
+        // Not read yet (offline, or not checked this week): nothing offered.
+        assertEquals(MapDownloads.VectorOffer.CURRENT, MapDownloads.vectorOffer(installed = true, recorded = a, published = null))
     }
 
     @Test
