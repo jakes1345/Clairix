@@ -88,12 +88,12 @@ the Android targets the app is built for. Each licence below is the text of
 the crate's own licence file, with its copyright lines; where a crate ships no
 file for the licence it is used under, it is that licence's standard text.
 
-- Apache License 2.0 (Apache-2.0): 328 crates
-- MIT License (MIT): 89 crates
+- Apache License 2.0 (Apache-2.0): 331 crates
+- MIT License (MIT): 90 crates
 - ISC License (ISC): 21 crates
 - Unicode License v3 (Unicode-3.0): 19 crates
 - BSD 3-Clause "New" or "Revised" License (BSD-3-Clause): 12 crates
-- Mozilla Public License 2.0 (MPL-2.0): 10 crates
+- Mozilla Public License 2.0 (MPL-2.0): 11 crates
 - zlib License (Zlib): 3 crates
 - BSD 2-Clause "Simplified" License (BSD-2-Clause): 1 crate
 - Creative Commons Zero v1.0 Universal (CC0-1.0): 1 crate
@@ -731,7 +731,7 @@ Used by: cmov 0.5.4, ctutils 0.4.7, derive-where 1.7.0, serdect 0.4.3, static_as
 
 ### Apache License 2.0
 
-Used by: linux-raw-sys 0.12.1, rustix 1.1.5
+Used by: linux-raw-sys 0.12.1, rustix 1.1.5, target-lexicon 0.13.6
 
 ````
 
@@ -2066,7 +2066,7 @@ Used by: visibility 0.1.1
 
 ### Apache License 2.0
 
-Used by: reseeding_rng 0.10.7
+Used by: codespan-reporting 0.13.1, reseeding_rng 0.10.7
 
 ````
                                  Apache License
@@ -5202,7 +5202,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: arrayvec 0.7.8, asn1-rs-derive 0.6.0, asn1-rs 0.7.2, assert_matches 1.5.0, async-compression 0.4.51, atomic 0.5.3, atomic 0.6.1, base64 0.23.1, bitflags 2.13.2, bstr 1.13.1, by_address 1.2.1, camino 1.2.6, cfg-if 1.0.5, compression-codecs 0.4.46, compression-core 0.4.34, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, curve25519-dalek-derive 0.1.1, der-parser 10.0.0, displaydoc 0.2.7, either 1.18.0, enumset 1.1.15, enumset_derive 0.15.1, equivalent 1.0.2, errno 0.3.14, event-listener 5.4.2, fastrand 2.5.0, filetime 0.2.29, flate2 1.1.10, fnv 1.0.7, form_urlencoded 1.2.2, glob 0.3.4, group 0.13.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, httparse 1.10.1, humantime-serde 1.1.1, idna 1.1.0, idna_adapter 1.2.2, imara-diff 0.2.0, indexmap 2.14.2, itertools 0.14.0, itertools 0.15.0, lazy_static 1.5.1, liblzma-sys 0.4.9, liblzma 0.4.9, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, num-bigint-dig 0.8.6, num-bigint 0.4.8, num-integer 0.1.47, num-iter 0.1.46, num-traits 0.2.19, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, plain 0.2.3, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, ring 0.17.14, rusticata-macros 4.1.0, rustix 1.1.5, rustls 0.23.46, scopeguard 1.2.0, serde_with 3.24.0, serde_with_macros 3.24.0, shellexpand 3.1.2, signal-hook-registry 1.4.8, smallvec 1.16.4, socket2 0.6.5, stable_deref_trait 1.2.1, syn 1.0.109, tempfile 3.27.0, thread_local 1.1.10, unicode-segmentation 1.13.3, unicode-xid 0.2.6, url 2.5.8
+Used by: arrayvec 0.7.8, asn1-rs-derive 0.6.0, asn1-rs 0.7.2, assert_matches 1.5.0, async-compression 0.4.51, atomic 0.5.3, atomic 0.6.1, base64 0.23.1, bitflags 2.13.2, bstr 1.13.1, by_address 1.2.1, camino 1.2.6, cfg-if 1.0.5, compression-codecs 0.4.46, compression-core 0.4.34, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, curve25519-dalek-derive 0.1.1, der-parser 10.0.0, displaydoc 0.2.7, either 1.18.0, enumset 1.1.15, enumset_derive 0.15.1, equivalent 1.0.2, errno 0.3.14, event-listener 5.4.2, fastrand 2.5.0, filetime 0.2.29, flate2 1.1.10, fnv 1.0.7, form_urlencoded 1.2.2, glob 0.3.4, group 0.13.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, httparse 1.10.1, humantime-serde 1.1.1, idna 1.1.0, idna_adapter 1.2.2, imara-diff 0.2.0, indexmap 2.14.2, itertools 0.14.0, itertools 0.15.0, lazy_static 1.5.1, liblzma-sys 0.4.9, liblzma 0.4.9, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, num-bigint-dig 0.8.6, num-bigint 0.4.8, num-integer 0.1.47, num-iter 0.1.46, num-traits 0.2.19, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, plain 0.2.3, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, ring 0.17.14, rusticata-macros 4.1.0, rustix 1.1.5, rustls 0.23.46, scopeguard 1.2.0, serde_with 3.24.0, serde_with_macros 3.24.0, shellexpand 3.1.2, signal-hook-registry 1.4.8, smallvec 1.16.4, socket2 0.6.5, stable_deref_trait 1.2.1, syn 1.0.109, tempfile 3.27.0, thread_local 1.1.10, unicode-segmentation 1.13.3, unicode-width 0.2.2, unicode-xid 0.2.6, url 2.5.8
 
 ````
                               Apache License
@@ -10368,7 +10368,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### MIT License
 
-Used by: byteorder 1.5.0, memchr 2.8.3, walkdir 2.5.0
+Used by: byteorder 1.5.0, memchr 2.8.3, termcolor 1.4.1, walkdir 2.5.0
 
 ````
 The MIT License (MIT)
@@ -10982,7 +10982,7 @@ by the Mozilla Public License, v. 2.0.
 
 ### Mozilla Public License 2.0
 
-Used by: option-ext 0.2.0, uniffi 0.32.2, uniffi_bindgen 0.32.2, uniffi_core 0.32.2, uniffi_internal_macros 0.32.2, uniffi_macros 0.32.2, uniffi_meta 0.32.2, uniffi_pipeline 0.32.2, uniffi_udl 0.32.2
+Used by: option-ext 0.2.0, uniffi 0.33.0, uniffi_bindgen 0.33.0, uniffi_core 0.33.0, uniffi_internal_macros 0.33.0, uniffi_macros 0.33.0, uniffi_meta 0.33.0, uniffi_parse_rs 0.33.0, uniffi_pipeline 0.33.0, uniffi_udl 0.33.0
 
 ````
 Mozilla Public License Version 2.0
