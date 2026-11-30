@@ -143,7 +143,7 @@ object Wiper {
         "comms_log",        // CommsLog
         "comms_ui",         // CommsScreen
         "card_vault",       // CardVault
-        "osmdroid",         // map configuration
+        "MapboxSharedPreferences", // MapLibre: where its database is
         AppLock.PREFS_NAME,
     )
 

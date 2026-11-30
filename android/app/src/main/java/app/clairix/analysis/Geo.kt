@@ -89,7 +89,15 @@ fun haversine(a: Fix, b: Fix): Double {
  * device at the one and at the other. A fix that jumps while the phone sits still
  * fails the last test, because [LocationTrack] does not count a jump as travel.
  */
-class ObservationArea(private val maxPlaces: Int = 60) {
+class ObservationArea(
+    private val maxPlaces: Int = 60,
+    /**
+     * Sightings a place needs before it counts towards the span. Bluetooth trackers
+     * advertise many times a second, so two is cheap; a LoRaWAN device sends once in
+     * minutes and is placed only by a strong signal ([LoraWanFollow]), so it uses one.
+     */
+    private val minPlaceSightings: Int = MIN_PLACE_SIGHTINGS
+) {
 
     private class Place(lat: Double, lon: Double, travelledM: Double) {
         val fix = Fix(lat, lon, null, 0)
@@ -121,7 +129,7 @@ class ObservationArea(private val maxPlaces: Int = 60) {
                 changed = true
             }
         place.sightings++
-        if (place.sightings == MIN_PLACE_SIGHTINGS) changed = true
+        if (place.sightings == minPlaceSightings) changed = true
         // Since the device was last heard at each other place, has the phone travelled
         // (most of) the way from there to here?
         for (other in places) {
@@ -156,10 +164,10 @@ class ObservationArea(private val maxPlaces: Int = 60) {
         var widest = 0.0
         for (i in places.indices) {
             val a = places[i]
-            if (a.sightings < MIN_PLACE_SIGHTINGS) continue
+            if (a.sightings < minPlaceSightings) continue
             for (j in i + 1 until places.size) {
                 val b = places[j]
-                if (b.sightings < MIN_PLACE_SIGHTINGS || b !in a.reached) continue
+                if (b.sightings < minPlaceSightings || b !in a.reached) continue
                 val d = haversine(a.fix, b.fix)
                 if (d > widest) widest = d
             }
