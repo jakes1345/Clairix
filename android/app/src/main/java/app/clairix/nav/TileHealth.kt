@@ -8,7 +8,7 @@ package app.clairix.nav
  * a tile missing here and there, and the maps say so instead of going grey.
  * The first tile served clears it. What is not an HTTP answer (no network, a
  * timeout, a redirect) says nothing about the server and is not counted.
- * Thread-safe: osmdroid downloads on several threads.
+ * Thread-safe: the maps download tiles on several threads.
  */
 class TileHealth(private val failures: Int = FAILURES, private val windowMs: Long = WINDOW_MS) {
 
