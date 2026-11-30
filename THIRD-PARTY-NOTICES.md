@@ -88,12 +88,12 @@ the Android targets the app is built for. Each licence below is the text of
 the crate's own licence file, with its copyright lines; where a crate ships no
 file for the licence it is used under, it is that licence's standard text.
 
-- Apache License 2.0 (Apache-2.0): 328 crates
-- MIT License (MIT): 89 crates
+- Apache License 2.0 (Apache-2.0): 322 crates
+- MIT License (MIT): 81 crates
 - ISC License (ISC): 21 crates
 - Unicode License v3 (Unicode-3.0): 19 crates
-- BSD 3-Clause "New" or "Revised" License (BSD-3-Clause): 12 crates
-- Mozilla Public License 2.0 (MPL-2.0): 10 crates
+- BSD 3-Clause "New" or "Revised" License (BSD-3-Clause): 11 crates
+- Mozilla Public License 2.0 (MPL-2.0): 9 crates
 - zlib License (Zlib): 3 crates
 - BSD 2-Clause "Simplified" License (BSD-2-Clause): 1 crate
 - Creative Commons Zero v1.0 Universal (CC0-1.0): 1 crate
@@ -2484,7 +2484,7 @@ Used by: ipnet 2.12.2
 
 ### Apache License 2.0
 
-Used by: clap 4.6.7, clap_builder 4.6.7, clap_derive 4.6.7, clap_lex 1.1.1
+Used by: clap 4.6.7, clap_builder 4.6.7, clap_derive 4.6.7, clap_lex 1.1.1, serde_spanned 1.1.3, toml 1.2.2+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_parser 1.1.6+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0
 
 ````
                                  Apache License
@@ -2694,7 +2694,7 @@ Used by: clap 4.6.7, clap_builder 4.6.7, clap_derive 4.6.7, clap_lex 1.1.1
 
 ### Apache License 2.0
 
-Used by: anstyle 1.0.14, crc32fast 1.5.3, derive_builder_core_fork_arti 0.11.2, derive_builder_fork_arti 0.11.2, derive_builder_macro_fork_arti 0.11.2, fallible-iterator 0.3.0, fallible-streaming-iterator 0.1.9, hex 0.4.3, humantime 2.4.0, serde_spanned 0.6.9, serde_spanned 1.1.1, toml 0.8.23, toml 1.1.6+spec-1.1.0, toml_datetime 0.6.11, toml_datetime 1.1.1+spec-1.1.0, toml_edit 0.22.27, toml_edit 0.25.15+spec-1.1.0, toml_parser 1.1.3+spec-1.1.0, toml_write 0.1.2, toml_writer 1.1.2+spec-1.1.0
+Used by: anstyle 1.0.14, crc32fast 1.5.3, derive_builder_core_fork_arti 0.11.2, derive_builder_fork_arti 0.11.2, derive_builder_macro_fork_arti 0.11.2, fallible-iterator 0.3.0, fallible-streaming-iterator 0.1.9, hex 0.4.3, humantime 2.4.0, serde_spanned 0.6.9, toml 0.8.23, toml_datetime 0.6.11, toml_edit 0.22.27, toml_edit 0.25.15+spec-1.1.0, toml_write 0.1.2
 
 ````
                                  Apache License
@@ -3740,7 +3740,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: ed25519 2.2.3, ed25519 3.0.0
+Used by: ed25519 3.0.0
 
 ````
                               Apache License
@@ -5202,7 +5202,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: arrayvec 0.7.8, asn1-rs-derive 0.6.0, asn1-rs 0.7.2, assert_matches 1.5.0, async-compression 0.4.51, atomic 0.5.3, atomic 0.6.1, base64 0.23.1, bitflags 2.13.2, bstr 1.13.1, by_address 1.2.1, camino 1.2.6, cfg-if 1.0.5, compression-codecs 0.4.46, compression-core 0.4.34, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, curve25519-dalek-derive 0.1.1, der-parser 10.0.0, displaydoc 0.2.7, either 1.18.0, enumset 1.1.15, enumset_derive 0.15.1, equivalent 1.0.2, errno 0.3.14, event-listener 5.4.2, fastrand 2.5.0, filetime 0.2.29, flate2 1.1.10, fnv 1.0.7, form_urlencoded 1.2.2, glob 0.3.4, group 0.13.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, httparse 1.10.1, humantime-serde 1.1.1, idna 1.1.0, idna_adapter 1.2.2, imara-diff 0.2.0, indexmap 2.14.2, itertools 0.14.0, itertools 0.15.0, lazy_static 1.5.1, liblzma-sys 0.4.9, liblzma 0.4.9, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, num-bigint-dig 0.8.6, num-bigint 0.4.8, num-integer 0.1.47, num-iter 0.1.46, num-traits 0.2.19, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, plain 0.2.3, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, ring 0.17.14, rusticata-macros 4.1.0, rustix 1.1.5, rustls 0.23.46, scopeguard 1.2.0, serde_with 3.24.0, serde_with_macros 3.24.0, shellexpand 3.1.2, signal-hook-registry 1.4.8, smallvec 1.16.4, socket2 0.6.5, stable_deref_trait 1.2.1, syn 1.0.109, tempfile 3.27.0, thread_local 1.1.10, unicode-segmentation 1.13.3, unicode-xid 0.2.6, url 2.5.8
+Used by: arrayvec 0.7.8, asn1-rs-derive 0.6.0, asn1-rs 0.7.2, async-compression 0.4.51, atomic 0.5.3, atomic 0.6.1, base64 0.23.1, bitflags 2.13.2, bstr 1.13.1, by_address 1.2.1, camino 1.2.6, cfg-if 1.0.5, compression-codecs 0.4.46, compression-core 0.4.34, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, curve25519-dalek-derive 0.1.1, der-parser 10.0.0, displaydoc 0.2.7, either 1.18.0, enumset 1.1.15, enumset_derive 0.15.1, equivalent 1.0.2, errno 0.3.14, event-listener 5.4.2, fastrand 2.5.0, filetime 0.2.29, flate2 1.1.10, fnv 1.0.7, form_urlencoded 1.2.2, glob 0.3.4, group 0.13.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, heck 0.5.0, httparse 1.10.1, humantime-serde 1.1.1, idna 1.1.0, idna_adapter 1.2.2, imara-diff 0.2.0, indexmap 2.14.2, itertools 0.14.0, itertools 0.15.0, lazy_static 1.5.1, liblzma-sys 0.4.9, liblzma 0.4.9, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, num-bigint-dig 0.8.6, num-bigint 0.4.8, num-integer 0.1.47, num-iter 0.1.46, num-traits 0.2.19, once_cell 1.21.4, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, plain 0.2.3, prost-derive 0.14.4, prost 0.14.4, regex-automata 0.4.18, regex-syntax 0.8.11, regex 1.13.1, ring 0.17.14, rusticata-macros 4.1.0, rustix 1.1.5, rustls 0.23.46, scopeguard 1.2.0, serde_with 3.24.0, serde_with_macros 3.24.0, shellexpand 3.1.2, signal-hook-registry 1.4.8, smallvec 1.16.4, socket2 0.6.5, stable_deref_trait 1.2.1, syn 1.0.109, tempfile 3.27.0, unicode-segmentation 1.13.3, unicode-xid 0.2.6, url 2.5.8
 
 ````
                               Apache License
@@ -6038,7 +6038,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: hkdf 0.12.4, hkdf 0.13.0
+Used by: hkdf 0.13.0
 
 ````
                               Apache License
@@ -6246,7 +6246,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: aes 0.9.3, argon2 0.6.0, base16ct 0.2.0, base16ct 1.0.0, base64ct 1.8.3, blake2 0.11.0, block-buffer 0.10.4, block-buffer 0.12.1, block-padding 0.4.2, cbc 0.2.1, chacha20 0.10.2, chacha20poly1305 0.11.0, cipher 0.4.4, cipher 0.5.2, const-oid 0.10.2, const-oid 0.9.6, cpubits 0.1.1, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.5.5, crypto-common 0.1.7, crypto-common 0.2.2, ctr 0.10.1, der 0.7.10, digest 0.10.7, digest 0.11.3, elliptic-curve 0.13.8, hmac 0.12.1, hmac 0.13.0, hybrid-array 0.4.15, inout 0.1.4, inout 0.2.2, keccak 0.1.6, keccak 0.2.2, pem-rfc7468 0.7.0, pkcs1 0.7.5, pkcs8 0.10.2, poly1305 0.9.1, polyval 0.7.3, sec1 0.7.3, sha1 0.10.7, sha2 0.10.9, sha2 0.11.2, sha3 0.10.9, sha3 0.12.0, signature 2.2.0, signature 3.0.0, spki 0.7.3, sponge-cursor 0.1.0, ssh-cipher-fork-arti 0.2.0, ssh-encoding-fork-arti 0.2.0, ssh-key-fork-arti 0.6.7, universal-hash 0.6.1
+Used by: aes 0.9.3, argon2 0.6.0, base16ct 0.2.0, base16ct 1.0.0, base64ct 1.8.3, blake2 0.11.0, block-buffer 0.10.4, block-buffer 0.12.1, block-padding 0.4.2, cbc 0.2.1, chacha20 0.10.2, chacha20poly1305 0.11.0, cipher 0.4.4, cipher 0.5.2, const-oid 0.10.2, const-oid 0.9.6, cpubits 0.1.1, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.5.5, crypto-common 0.1.7, crypto-common 0.2.2, ctr 0.10.1, der 0.7.10, digest 0.10.7, digest 0.11.3, elliptic-curve 0.13.8, hmac 0.13.0, hybrid-array 0.4.15, inout 0.1.4, inout 0.2.2, keccak 0.2.2, pem-rfc7468 0.7.0, pkcs1 0.7.5, pkcs8 0.10.2, poly1305 0.9.1, polyval 0.7.3, sec1 0.7.3, sha1 0.11.0, sha2 0.10.9, sha2 0.11.2, sha3 0.12.0, shake 0.1.0, signature 2.2.0, signature 3.0.0, spki 0.7.3, sponge-cursor 0.1.0, ssh-cipher-fork-arti 0.2.0, ssh-encoding-fork-arti 0.2.0, ssh-key-fork-arti 0.6.7, universal-hash 0.6.1
 
 ````
                               Apache License
@@ -7974,7 +7974,7 @@ limitations under the License.
 
 ### Apache License 2.0
 
-Used by: amplify_num 0.5.4, amplify_syn 2.0.1, anyhow 1.0.104, arti-client 0.47.0, asn1-rs-impl 0.2.0, async-trait 0.1.92, basic-toml 0.1.10, caret 0.11.0, directories 6.0.0, dirs-sys 0.5.0, dirs 6.0.0, dyn-clone 1.0.20, enum_dispatch 0.3.13, figment 0.10.19, fs-mistrust 0.16.0, fslock-guard 0.9.0, hpke 0.14.1, ident_case 1.0.1, inventory 0.3.25, itoa 1.0.18, libc 0.2.189, matrix-pickle-derive 0.2.3, matrix-pickle 0.2.3, miniz_oxide 0.9.1, nonany 0.3.0, num-conv 0.2.2, num_enum 0.7.6, num_enum_derive 0.7.6, oneshot-fused-workaround 0.8.0, os_str_bytes 6.6.1, paste 1.0.15, pin-project-internal 1.1.13, pin-project-lite 0.2.17, pin-project 1.1.13, proc-macro2 1.0.107, quote 1.0.47, rand 0.10.3, rand 0.8.8, rand_chacha 0.10.0, rand_jitter 0.6.1, retry-error 0.14.0, rustc-hash 2.1.3, rustversion 1.0.23, safelog 0.10.0, saturating-time 0.5.0, semver 1.0.28, serde 1.0.229, serde_bytes 0.11.19, serde_core 1.0.229, serde_derive 1.0.229, serde_ignored 0.1.14, serde_json 1.0.154, siphasher 1.0.3, slotmap-careful 0.9.0, syn 2.0.119, syn 3.0.6, sync_wrapper 1.0.2, thiserror-impl 1.0.69, thiserror-impl 2.0.21, thiserror 1.0.69, thiserror 2.0.21, time-core 0.1.9, time-macros 0.2.32, time 0.3.55, tor-async-utils 0.47.0, tor-basic-utils 0.47.0, tor-bytes 0.47.0, tor-cell 0.47.0, tor-cert 0.47.0, tor-chanmgr 0.47.0, tor-checkable 0.47.0, tor-circmgr 0.47.0, tor-config-path 0.47.0, tor-config 0.47.0, tor-consdiff 0.47.0, tor-dirclient 0.47.0, tor-dircommon 0.47.0, tor-dirmgr 0.47.0, tor-error 0.47.0, tor-general-addr 0.47.0, tor-guardmgr 0.47.0, tor-hsclient 0.47.0, tor-hscrypto 0.47.0, tor-key-forge 0.47.0, tor-keymgr 0.47.0, tor-linkspec 0.47.0, tor-llcrypto 0.47.0, tor-log-ratelim 0.47.0, tor-memquota-cost 0.47.0, tor-memquota 0.47.0, tor-netdir 0.47.0, tor-netdoc 0.47.0, tor-persist 0.47.0, tor-proto 0.47.0, tor-protover 0.47.0, tor-relay-selection 0.47.0, tor-rtcompat 0.47.0, tor-rtmock 0.47.0, tor-socksproto 0.47.0, tor-units 0.47.0, typed-index-collections 3.5.0, uncased 0.9.10, unicode-ident 1.0.26, vodozemac 0.11.2, web-time-compat 0.3.0
+Used by: amplify_num 0.5.4, amplify_syn 2.0.1, anyhow 1.0.104, arti-client 0.48.0, asn1-rs-impl 0.2.0, async-trait 0.1.92, basic-toml 0.1.10, caret 0.11.0, directories 6.0.0, dirs-sys 0.5.0, dirs 6.0.0, dyn-clone 1.0.20, enum_dispatch 0.3.13, figment 0.10.19, fs-mistrust 0.16.1, fslock-guard 0.9.0, hpke 0.14.1, ident_case 1.0.1, inventory 0.3.25, itoa 1.0.18, libc 0.2.189, matrix-pickle-derive 0.2.3, matrix-pickle 0.2.3, miniz_oxide 0.9.1, nonany 0.3.0, num-conv 0.2.2, num_enum 0.7.6, num_enum_derive 0.7.6, oneshot-fused-workaround 0.8.0, os_str_bytes 6.6.1, paste 1.0.15, pin-project-internal 1.1.13, pin-project-lite 0.2.17, pin-project 1.1.13, proc-macro2 1.0.107, quote 1.0.47, rand 0.10.3, rand 0.8.8, rand_chacha 0.10.0, rand_jitter 0.6.1, retry-error 0.14.0, rustc-hash 2.1.3, rustversion 1.0.23, safelog 0.10.1, saturating-time 0.6.0, semver 1.0.28, serde 1.0.229, serde_bytes 0.11.19, serde_core 1.0.229, serde_derive 1.0.229, serde_ignored 0.1.14, serde_json 1.0.154, siphasher 1.0.3, slotmap-careful 0.9.0, strobe-rs 0.13.0, syn 2.0.119, syn 3.0.6, sync_wrapper 1.0.2, thiserror-impl 1.0.69, thiserror-impl 2.0.21, thiserror 1.0.69, thiserror 2.0.21, time-core 0.1.9, time-macros 0.2.32, time 0.3.55, tor-async-utils 0.48.0, tor-basic-utils 0.48.0, tor-bytes 0.48.0, tor-cell 0.48.0, tor-cert 0.48.0, tor-chanmgr 0.48.0, tor-checkable 0.48.0, tor-circmgr 0.48.0, tor-config-path 0.48.0, tor-config 0.48.0, tor-consdiff 0.48.0, tor-dirclient 0.48.0, tor-dircommon 0.48.0, tor-dirmgr 0.48.0, tor-error 0.48.0, tor-general-addr 0.48.0, tor-guardmgr 0.48.0, tor-hsclient 0.48.0, tor-hscrypto 0.48.0, tor-key-forge 0.48.0, tor-keymgr 0.48.0, tor-linkspec 0.48.0, tor-llcrypto 0.48.0, tor-log-ratelim 0.48.0, tor-memquota-cost 0.48.0, tor-memquota 0.48.0, tor-netdir 0.48.0, tor-netdoc 0.48.0, tor-persist 0.48.0, tor-proto 0.48.0, tor-protover 0.48.0, tor-relay-selection 0.48.0, tor-rtcompat 0.48.0, tor-socksproto 0.48.0, tor-units 0.48.0, typed-index-collections 3.5.0, uncased 0.9.10, unicode-ident 1.0.26, vodozemac 0.11.2, web-time-compat 0.3.0
 
 ````
 Apache License
@@ -8236,7 +8236,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### BSD 3-Clause "New" or "Revised" License
 
-Used by: ed25519-dalek 2.2.0, ed25519-dalek 3.0.0
+Used by: ed25519-dalek 3.0.0
 
 ````
 Copyright (c) 2017-2019 isis agora lovecruft. All rights reserved.
@@ -9045,34 +9045,7 @@ third-party/chromium/LICENSE.
 
 ### MIT License
 
-Used by: tracing-test-macro 0.2.6, tracing-test 0.2.6
-
-````
-Copyright (C) 2020-2023 Threema GmbH, Danilo Bargen
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-````
-
-### MIT License
-
-Used by: derive-deftly 1.12.1
+Used by: derive-deftly 1.14.0
 
 ````
 Copyright (C) 2022 onwards, Ian Jackson, Tor Project Inc, and contributors
@@ -9307,61 +9280,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### MIT License
 
-Used by: sharded-slab 0.1.7
-
-````
-Copyright (c) 2019 Eliza Weisman
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-````
-
-### MIT License
-
-Used by: matchers 0.2.0
-
-````
-Copyright (c) 2019 Eliza Weisman
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-````
-
-### MIT License
-
-Used by: tracing-attributes 0.1.31, tracing-core 0.1.36, tracing-log 0.2.0, tracing-subscriber 0.3.23, tracing 0.1.44
+Used by: tracing-attributes 0.1.31, tracing-core 0.1.36, tracing 0.1.44
 
 ````
 Copyright (c) 2019 Tokio Contributors
@@ -9626,35 +9545,6 @@ Used by: iprange 0.6.7
 MIT License
 
 Copyright (c) 2017 Yilin Chen
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-````
-
-### MIT License
-
-Used by: merlin 3.0.0
-
-````
-MIT License
-
-Copyright (c) 2018 Henry de Valence.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -10086,7 +9976,7 @@ SOFTWARE.
 
 ### MIT License
 
-Used by: cookie-factory 0.3.3, derive-deftly-macros 1.12.1, libm 0.2.16, void 1.0.2
+Used by: cookie-factory 0.3.3, derive-deftly-macros 1.14.0, libm 0.2.16, void 1.0.2
 
 ````
 MIT License
@@ -10604,36 +10494,6 @@ SOFTWARE.
 
 ### MIT License
 
-Used by: nu-ansi-term 0.50.3
-
-````
-The MIT License (MIT)
-
-Copyright (c) 2014 Benjamin Sago
-Copyright (c) 2021-2022 The Nushell Project Developers
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-````
-
-### MIT License
-
 Used by: generic-array 0.14.7
 
 ````
@@ -10658,326 +10518,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-````
-
-### Mozilla Public License 2.0
-
-Used by: priority-queue 2.7.0
-
-````
-Mozilla Public License Version 2.0
-
-   1. Definitions
-
-1.1. "Contributor" means each individual or legal entity that creates, contributes
-to the creation of, or owns Covered Software.
-
-1.2. "Contributor Version" means the combination of the Contributions of others
-(if any) used by a Contributor and that particular Contributor's Contribution.
-
-      1.3. "Contribution" means Covered Software of a particular Contributor.
-
-1.4. "Covered Software" means Source Code Form to which the initial Contributor
-has attached the notice in Exhibit A, the Executable Form of such Source Code
-Form, and Modifications of such Source Code Form, in each case including portions
-thereof.
-
-      1.5. "Incompatible With Secondary Licenses" means
-
-(a) that the initial Contributor has attached the notice described in Exhibit
-B to the Covered Software; or
-
-(b) that the Covered Software was made available under the terms of version
-1.1 or earlier of the License, but not also under the terms of a Secondary
-License.
-
-1.6. "Executable Form" means any form of the work other than Source Code Form.
-
-1.7. "Larger Work" means a work that combines Covered Software with other
-material, in a separate file or files, that is not Covered Software.
-
-      1.8. "License" means this document.
-
-1.9. "Licensable" means having the right to grant, to the maximum extent possible,
-whether at the time of the initial grant or subsequently, any and all of the
-rights conveyed by this License.
-
-      1.10. "Modifications" means any of the following:
-
-(a) any file in Source Code Form that results from an addition to, deletion
-from, or modification of the contents of Covered Software; or
-
-(b) any new file in Source Code Form that contains any Covered Software.
-
-1.11. "Patent Claims" of a Contributor means any patent claim(s), including
-without limitation, method, process, and apparatus claims, in any patent Licensable
-by such Contributor that would be infringed, but for the grant of the License,
-by the making, using, selling, offering for sale, having made, import, or
-transfer of either its Contributions or its Contributor Version.
-
-1.12. "Secondary License" means either the GNU General Public License, Version
-2.0, the GNU Lesser General Public License, Version 2.1, the GNU Affero General
-Public License, Version 3.0, or any later versions of those licenses.
-
-1.13. "Source Code Form" means the form of the work preferred for making modifications.
-
-1.14. "You" (or "Your") means an individual or a legal entity exercising rights
-under this License. For legal entities, "You" includes any entity that controls,
-is controlled by, or is under common control with You. For purposes of this
-definition, "control" means (a) the power, direct or indirect, to cause the
-direction or management of such entity, whether by contract or otherwise,
-or (b) ownership of more than fifty percent (50%) of the outstanding shares
-or beneficial ownership of such entity.
-
-   2. License Grants and Conditions
-
-      2.1. Grants
-
-Each Contributor hereby grants You a world-wide, royalty-free, non-exclusive
-license:
-
-(a) under intellectual property rights (other than patent or trademark) Licensable
-by such Contributor to use, reproduce, make available, modify, display, perform,
-distribute, and otherwise exploit its Contributions, either on an unmodified
-basis, with Modifications, or as part of a Larger Work; and
-
-(b) under Patent Claims of such Contributor to make, use, sell, offer for
-sale, have made, import, and otherwise transfer either its Contributions or
-its Contributor Version.
-
-      2.2. Effective Date
-
-The licenses granted in Section 2.1 with respect to any Contribution become
-effective for each Contribution on the date the Contributor first distributes
-such Contribution.
-
-      2.3. Limitations on Grant Scope
-
-The licenses granted in this Section 2 are the only rights granted under this
-License. No additional rights or licenses will be implied from the distribution
-or licensing of Covered Software under this License. Notwithstanding Section
-2.1(b) above, no patent license is granted by a Contributor:
-
-(a) for any code that a Contributor has removed from Covered Software; or
-
-(b) for infringements caused by: (i) Your and any other third party's modifications
-of Covered Software, or (ii) the combination of its Contributions with other
-software (except as part of its Contributor Version); or
-
-(c) under Patent Claims infringed by Covered Software in the absence of its
-Contributions.
-
-This License does not grant any rights in the trademarks, service marks, or
-logos of any Contributor (except as may be necessary to comply with the notice
-requirements in Section 3.4).
-
-      2.4. Subsequent Licenses
-
-No Contributor makes additional grants as a result of Your choice to distribute
-the Covered Software under a subsequent version of this License (see Section
-10.2) or under the terms of a Secondary License (if permitted under the terms
-of Section 3.3).
-
-      2.5. Representation
-
-Each Contributor represents that the Contributor believes its Contributions
-are its original creation(s) or it has sufficient rights to grant the rights
-to its Contributions conveyed by this License.
-
-      2.6. Fair Use
-
-This License is not intended to limit any rights You have under applicable
-copyright doctrines of fair use, fair dealing, or other equivalents.
-
-      2.7. Conditions
-
-Sections 3.1, 3.2, 3.3, and 3.4 are conditions of the licenses granted in
-Section 2.1.
-
-   3. Responsibilities
-
-      3.1. Distribution of Source Form
-
-All distribution of Covered Software in Source Code Form, including any Modifications
-that You create or to which You contribute, must be under the terms of this
-License. You must inform recipients that the Source Code Form of the Covered
-Software is governed by the terms of this License, and how they can obtain
-a copy of this License. You may not attempt to alter or restrict the recipients'
-rights in the Source Code Form.
-
-      3.2. Distribution of Executable Form
-
-      If You distribute Covered Software in Executable Form then:
-
-(a) such Covered Software must also be made available in Source Code Form,
-as described in Section 3.1, and You must inform recipients of the Executable
-Form how they can obtain a copy of such Source Code Form by reasonable means
-in a timely manner, at a charge no more than the cost of distribution to the
-recipient; and
-
-(b) You may distribute such Executable Form under the terms of this License,
-or sublicense it under different terms, provided that the license for the
-Executable Form does not attempt to limit or alter the recipients' rights
-in the Source Code Form under this License.
-
-      3.3. Distribution of a Larger Work
-
-You may create and distribute a Larger Work under terms of Your choice, provided
-that You also comply with the requirements of this License for the Covered
-Software. If the Larger Work is a combination of Covered Software with a work
-governed by one or more Secondary Licenses, and the Covered Software is not
-Incompatible With Secondary Licenses, this License permits You to additionally
-distribute such Covered Software under the terms of such Secondary License(s),
-so that the recipient of the Larger Work may, at their option, further distribute
-the Covered Software under the terms of either this License or such Secondary
-License(s).
-
-      3.4. Notices
-
-You may not remove or alter the substance of any license notices (including
-copyright notices, patent notices, disclaimers of warranty, or limitations
-of liability) contained within the Source Code Form of the Covered Software,
-except that You may alter any license notices to the extent required to remedy
-known factual inaccuracies.
-
-      3.5. Application of Additional Terms
-
-You may choose to offer, and to charge a fee for, warranty, support, indemnity
-or liability obligations to one or more recipients of Covered Software. However,
-You may do so only on Your own behalf, and not on behalf of any Contributor.
-You must make it absolutely clear that any such warranty, support, indemnity,
-or liability obligation is offered by You alone, and You hereby agree to indemnify
-every Contributor for any liability incurred by such Contributor as a result
-of warranty, support, indemnity or liability terms You offer. You may include
-additional disclaimers of warranty and limitations of liability specific to
-any jurisdiction.
-
-   4. Inability to Comply Due to Statute or Regulation
-
-If it is impossible for You to comply with any of the terms of this License
-with respect to some or all of the Covered Software due to statute, judicial
-order, or regulation then You must: (a) comply with the terms of this License
-to the maximum extent possible; and (b) describe the limitations and the code
-they affect. Such description must be placed in a text file included with
-all distributions of the Covered Software under this License. Except to the
-extent prohibited by statute or regulation, such description must be sufficiently
-detailed for a recipient of ordinary skill to be able to understand it.
-
-   5. Termination
-
-5.1. The rights granted under this License will terminate automatically if
-You fail to comply with any of its terms. However, if You become compliant,
-then the rights granted under this License from a particular Contributor are
-reinstated (a) provisionally, unless and until such Contributor explicitly
-and finally terminates Your grants, and (b) on an ongoing basis, if such Contributor
-fails to notify You of the non-compliance by some reasonable means prior to
-60 days after You have come back into compliance. Moreover, Your grants from
-a particular Contributor are reinstated on an ongoing basis if such Contributor
-notifies You of the non-compliance by some reasonable means, this is the first
-time You have received notice of non-compliance with this License from such
-Contributor, and You become compliant prior to 30 days after Your receipt
-of the notice.
-
-5.2. If You initiate litigation against any entity by asserting a patent infringement
-claim (excluding declaratory judgment actions, counter-claims, and cross-claims)
-alleging that a Contributor Version directly or indirectly infringes any patent,
-then the rights granted to You by any and all Contributors for the Covered
-Software under Section 2.1 of this License shall terminate.
-
-5.3. In the event of termination under Sections 5.1 or 5.2 above, all end
-user license agreements (excluding distributors and resellers) which have
-been validly granted by You or Your distributors under this License prior
-to termination shall survive termination.
-
-   6. Disclaimer of Warranty
-
-Covered Software is provided under this License on an "as is" basis, without
-warranty of any kind, either expressed, implied, or statutory, including,
-without limitation, warranties that the Covered Software is free of defects,
-merchantable, fit for a particular purpose or non-infringing. The entire risk
-as to the quality and performance of the Covered Software is with You. Should
-any Covered Software prove defective in any respect, You (not any Contributor)
-assume the cost of any necessary servicing, repair, or correction. This disclaimer
-of warranty constitutes an essential part of this License. No use of any Covered
-Software is authorized under this License except under this disclaimer.
-
-   7. Limitation of Liability
-
-Under no circumstances and under no legal theory, whether tort (including
-negligence), contract, or otherwise, shall any Contributor, or anyone who
-distributes Covered Software as permitted above, be liable to You for any
-direct, indirect, special, incidental, or consequential damages of any character
-including, without limitation, damages for lost profits, loss of goodwill,
-work stoppage, computer failure or malfunction, or any and all other commercial
-damages or losses, even if such party shall have been informed of the possibility
-of such damages. This limitation of liability shall not apply to liability
-for death or personal injury resulting from such party's negligence to the
-extent applicable law prohibits such limitation. Some jurisdictions do not
-allow the exclusion or limitation of incidental or consequential damages,
-so this exclusion and limitation may not apply to You.
-
-   8. Litigation
-
-Any litigation relating to this License may be brought only in the courts
-of a jurisdiction where the defendant maintains its principal place of business
-and such litigation shall be governed by laws of that jurisdiction, without
-reference to its conflict-of-law provisions. Nothing in this Section shall
-prevent a party's ability to bring cross-claims or counter-claims.
-
-   9. Miscellaneous
-
-This License represents the complete agreement concerning the subject matter
-hereof. If any provision of this License is held to be unenforceable, such
-provision shall be reformed only to the extent necessary to make it enforceable.
-Any law or regulation which provides that the language of a contract shall
-be construed against the drafter shall not be used to construe this License
-against a Contributor.
-
-   10. Versions of the License
-
-      10.1. New Versions
-
-Mozilla Foundation is the license steward. Except as provided in Section 10.3,
-no one other than the license steward has the right to modify or publish new
-versions of this License. Each version will be given a distinguishing version
-number.
-
-      10.2. Effect of New Versions
-
-You may distribute the Covered Software under the terms of the version of
-the License under which You originally received the Covered Software, or under
-the terms of any subsequent version published by the license steward.
-
-      10.3. Modified Versions
-
-If you create software not governed by this License, and you want to create
-a new license for such software, you may create and use a modified version
-of this License if you rename the license and remove any references to the
-name of the license steward (except to note that such modified license differs
-from this License).
-
-10.4. Distributing Source Code Form that is Incompatible With Secondary Licenses
-
-If You choose to distribute Source Code Form that is Incompatible With Secondary
-Licenses under the terms of this version of the License, the notice described
-in Exhibit B of this License must be attached. Exhibit A - Source Code Form
-License Notice
-
-This Source Code Form is subject to the terms of the Mozilla Public License,
-v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain
-one at http://mozilla.org/MPL/2.0/.
-
-If it is not possible or desirable to put the notice in a particular file,
-then You may include the notice in a location (such as a LICENSE file in a
-relevant directory) where a recipient would be likely to look for such a notice.
-
-You may add additional accurate notices of copyright ownership.
-
-Exhibit B - "Incompatible With Secondary Licenses" Notice
-
-This Source Code Form is "Incompatible With Secondary Licenses", as defined
-by the Mozilla Public License, v. 2.0.
-
 ````
 
 ### Mozilla Public License 2.0
