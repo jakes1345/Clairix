@@ -5,16 +5,10 @@ import app.clairix.ui.theme.MapPalette
 import app.clairix.ui.components.*
 import app.clairix.ui.theme.ClairixTheme
 import android.Manifest
-import android.annotation.SuppressLint
-import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.content.res.Resources
 import android.location.Location
-import android.view.MotionEvent
-import android.view.View
-import android.view.ViewConfiguration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -89,8 +83,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.geojson.Feature
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -98,15 +103,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.clairix.BuildConfig
 import app.clairix.R
-import org.osmdroid.config.Configuration as OsmConfig
-import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.util.BoundingBox
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.CustomZoomButtonsController
-import org.osmdroid.views.overlay.FolderOverlay
-import org.osmdroid.views.overlay.MapEventsOverlay
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.Polyline
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -451,21 +447,148 @@ private fun NavMapLayer(
 
 // ── Map ────────────────────────────────────────────────────────────────
 
-/** Same osmdroid setup as the Map tab ([MapTiles]). */
-private fun configureNavOsm(context: Context) = MapTiles.configure(context)
+private fun LatLon.ll(): LatLng = LatLng(lat, lon)
 
-private fun LatLon.geo(): GeoPoint = GeoPoint(lat, lon)
-
+/**
+ * The zoom the map follows the car at, by speed. MapLibre's zoom is one less than the old
+ * tile map's for the same view (its tiles are twice the size).
+ */
 private fun followZoom(speedMps: Float?): Double {
     val mph = (speedMps ?: 0f) * MPH_PER_MPS
     return when {
-        mph < 30 -> 17.5
-        mph < 55 -> 16.8
-        else -> 16.0
+        mph < 30 -> 16.5
+        mph < 55 -> 15.8
+        else -> 15.0
     }
 }
 
-@SuppressLint("ClickableViewAccessibility") // the listener only observes drags; MapView still handles every touch
+// The Drive map's overlays, bottom to top: routes, known plate readers, stretches of road
+// with work or closures, incident markers, then the destination and the car.
+private const val NAV_ROUTES = "nav-routes"
+private const val NAV_CAMERAS = "nav-cameras"
+private const val NAV_INCIDENT_LINES = "nav-incident-lines"
+private const val NAV_CLOSURE_LINES = "nav-closure-lines"
+private const val NAV_INCIDENTS = "nav-incidents"
+private const val NAV_MARKERS = "nav-markers"
+private const val ICON_POSITION = "nav-position"
+private const val ICON_DESTINATION = "nav-destination"
+private const val ICON_CAMERA = "nav-camera"
+private val INCIDENT_ICONS = listOf(
+    R.drawable.ic_incident_police, R.drawable.ic_incident_crash, R.drawable.ic_incident_closure,
+    R.drawable.ic_incident_jam, R.drawable.ic_incident_hazard,
+)
+
+private fun incidentIconName(@DrawableRes res: Int): String = "nav-incident-$res"
+
+/** The Drive map's icons, from the app's own drawables. */
+private fun navIcons(context: Context): Map<String, android.graphics.Bitmap> = buildMap {
+    fun icon(name: String, @DrawableRes res: Int) {
+        ContextCompat.getDrawable(context, res)?.let { put(name, it.toBitmap()) }
+    }
+    icon(ICON_POSITION, R.drawable.ic_nav_position)
+    icon(ICON_DESTINATION, R.drawable.ic_nav_destination)
+    icon(ICON_CAMERA, R.drawable.ic_camera_alpr)
+    for (res in INCIDENT_ICONS) icon(incidentIconName(res), res)
+}
+
+private fun navOverlays(context: Context) = MapOverlays(
+    listOf(NAV_ROUTES, NAV_CAMERAS, NAV_INCIDENT_LINES, NAV_INCIDENTS, NAV_MARKERS),
+    images = { navIcons(context) },
+) { style ->
+    // Each route feature carries its colour, width and drawing order (casing under line).
+    style.addLayer(
+        LineLayer(NAV_ROUTES, NAV_ROUTES).withProperties(
+            PropertyFactory.lineColor(Expression.toColor(Expression.get("color"))),
+            PropertyFactory.lineWidth(Expression.get("width")),
+            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            PropertyFactory.lineSortKey(Expression.get("order")),
+        ),
+    )
+    style.addLayer(icons(NAV_CAMERAS, NAV_CAMERAS))
+    // Closures red and dashed, other work orange; markers stay on top of both.
+    style.addLayer(
+        LineLayer(NAV_CLOSURE_LINES, NAV_INCIDENT_LINES).withProperties(
+            PropertyFactory.lineColor(CLOSURE_LINE.toArgb()),
+            PropertyFactory.lineWidth(5f),
+            PropertyFactory.lineDasharray(arrayOf(2f, 1.2f)),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        ).withFilter(Expression.eq(Expression.get("closed"), Expression.literal(true))),
+    )
+    style.addLayer(
+        LineLayer(NAV_INCIDENT_LINES, NAV_INCIDENT_LINES).withProperties(
+            PropertyFactory.lineColor(WORK_ZONE_LINE.toArgb()),
+            PropertyFactory.lineWidth(5f),
+            PropertyFactory.lineCap(Property.LINE_CAP_BUTT),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        ).withFilter(Expression.eq(Expression.get("closed"), Expression.literal(false))),
+    )
+    style.addLayer(icons(NAV_INCIDENTS, NAV_INCIDENTS))
+    style.addLayer(
+        icons(NAV_MARKERS, NAV_MARKERS).withProperties(
+            // The car's arrow turns with its heading on the map, as the old flat marker did.
+            PropertyFactory.iconRotate(Expression.get("rotation")),
+            PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+            PropertyFactory.iconAnchor(Expression.get("anchor")),
+        ),
+    )
+}
+
+/** A layer of each feature's own icon, never hidden behind a label or another icon. */
+private fun icons(id: String, source: String): SymbolLayer = SymbolLayer(id, source).withProperties(
+    PropertyFactory.iconImage(Expression.get("icon")),
+    PropertyFactory.iconAllowOverlap(true),
+    PropertyFactory.iconIgnorePlacement(true),
+)
+
+/** The routes on the map: grey tappable alternatives under the selected or driven route, coloured by traffic. */
+private fun routeFeatures(
+    driving: Route?,
+    navRuns: List<TrafficRun>,
+    previewRoutes: List<Route>,
+    selectedIdx: Int,
+    previewRuns: List<TrafficRun>,
+): List<Feature> {
+    val out = mutableListOf<Feature>()
+    fun add(points: List<LatLon>, color: Color, width: Double, route: Int = -1) {
+        lineFeature(points, props = mapOf("color" to cssColor(color.toArgb()), "width" to width, "order" to out.size, "route" to route))?.let { out += it }
+    }
+    fun addRoute(route: Route, runs: List<TrafficRun>) {
+        add(route.geometry, ROUTE_CASING, ROUTE_CASING_DP)
+        if (runs.isEmpty()) add(route.geometry, TRAFFIC_UNKNOWN, ROUTE_LINE_DP) else for (r in runs) add(r.points, levelColor(r.level), ROUTE_LINE_DP)
+    }
+    if (driving != null) {
+        addRoute(driving, navRuns)
+        return out
+    }
+    previewRoutes.forEachIndexed { i, r ->
+        if (i != selectedIdx) {
+            add(r.geometry, ROUTE_CASING, ROUTE_CASING_DP)
+            add(r.geometry, ROUTE_ALT, ROUTE_LINE_DP, route = i)
+        }
+    }
+    previewRoutes.getOrNull(selectedIdx)?.let { addRoute(it, previewRuns) }
+    return out
+}
+
+private const val ROUTE_CASING_DP = 11.0
+private const val ROUTE_LINE_DP = 7.0
+
+/** Incidents still in force: stretches of road as lines, the rest (and point-only zones) as markers. */
+private fun incidentFeatures(context: Context, incidents: List<Incident>): Pair<List<Feature>, List<Feature>> {
+    val now = System.currentTimeMillis() / 1000
+    val live = incidents.filter { it.expiresAt !in 1 until now }
+    fun drawnAsLine(inc: Incident) = (inc.geom?.size ?: 0) >= 2 && inc.type in LINE_TYPES
+    val lines = live.filter(::drawnAsLine).mapNotNull { inc ->
+        lineFeature(inc.geom!!, incidentLabel(inc.type), incidentSnippet(context, inc, now), mapOf("closed" to (inc.type == Incident.CLOSURE)))
+    }
+    // Work zones drawn as a line are tapped on it; a marker each would bury the map in icons.
+    val points = live.filterNot { it.origin == Incident.Origin.WORK_ZONE && drawnAsLine(it) }.map { inc ->
+        pointFeature(inc.lat, inc.lon, incidentLabel(inc.type), incidentSnippet(context, inc, now), mapOf("icon" to incidentIconName(incidentIcon(inc.type))))
+    }
+    return lines to points
+}
+
 @Composable
 private fun NavMap(
     graph: RoadGraph,
@@ -485,171 +608,35 @@ private fun NavMap(
     val longPress by rememberUpdatedState(onLongPress)
     val userPan by rememberUpdatedState(onUserPan)
     val selectRoute by rememberUpdatedState(onSelectRoute)
-
-    val routeLayer = remember { FolderOverlay() }
-    val cameraLayer = remember { FolderOverlay() }
-    val incidentLayer = remember { FolderOverlay() }
-    val markerLayer = remember { FolderOverlay() }
-
-    val mapView = remember {
-        configureNavOsm(context)
-        // The signed tile setting's server (OpenStreetMap's until one names
-        // another), every tile answer counted for TilesUnavailableNotice.
-        MapTiles.newMapView(context).apply {
-            setTilesScaledToDpi(true)
-            setMultiTouchControls(true)
-            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            isFlingEnabled = true
-            setMinZoomLevel(4.0)
-            controller.setZoom(9.0)
-            controller.setCenter(GeoPoint((graph.minLat + graph.maxLat) / 2, (graph.minLon + graph.maxLon) / 2))
-            overlays.add(MapEventsOverlay(object : MapEventsReceiver {
-                override fun singleTapConfirmedHelper(p: GeoPoint): Boolean = false
-                override fun longPressHelper(p: GeoPoint): Boolean {
-                    longPress(p.latitude, p.longitude)
-                    return true
-                }
-            }))
-            overlays.add(routeLayer)
-            overlays.add(cameraLayer)
-            overlays.add(incidentLayer)
-            overlays.add(markerLayer)
-            val slop = ViewConfiguration.get(context).scaledTouchSlop
-            setOnTouchListener(object : View.OnTouchListener {
-                var downX = 0f
-                var downY = 0f
-                override fun onTouch(v: View, ev: MotionEvent): Boolean {
-                    when (ev.actionMasked) {
-                        MotionEvent.ACTION_DOWN -> { downX = ev.x; downY = ev.y }
-                        MotionEvent.ACTION_POINTER_DOWN -> userPan()
-                        MotionEvent.ACTION_MOVE -> if (hypot(ev.x - downX, ev.y - downY) > slop) userPan()
-                    }
-                    return false
-                }
-            })
-        }
-    }
-    FollowTileServer(mapView)
-
-    val positionMarker = remember {
-        Marker(mapView).apply {
-            icon = ContextCompat.getDrawable(context, R.drawable.ic_nav_position)
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            isFlat = true
-            setInfoWindow(null)
-            setOnMarkerClickListener { _, _ -> true }
-        }
-    }
-    val destMarker = remember {
-        Marker(mapView).apply {
-            icon = ContextCompat.getDrawable(context, R.drawable.ic_nav_destination)
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-            setInfoWindow(null)
-            setOnMarkerClickListener { _, _ -> true }
-        }
-    }
+    val previewing by rememberUpdatedState(nav == null)
+    val overlays = remember { navOverlays(context.applicationContext) }
+    var map by remember { mutableStateOf<MapLibreMap?>(null) }
 
     // Routes: grey tappable alternatives under the selected or driven route, coloured by traffic.
     val previewRoutes = if (nav == null) options?.routes.orEmpty() else emptyList()
     val selectedIdx = options?.selected ?: -1
     LaunchedEffect(nav?.route, navRuns, previewRoutes, selectedIdx, previewRuns) {
-        routeLayer.items.clear()
-        val casingW = dp(11f)
-        val lineW = dp(7f)
-        fun addLine(points: List<LatLon>, color: Color, width: Float, onClick: (() -> Unit)?) {
-            if (points.size < 2) return
-            val line = Polyline().apply {
-                outlinePaint.color = color.toArgb()
-                outlinePaint.strokeWidth = width
-                outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
-                outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
-                setPoints(points.map { it.geo() })
-                setOnClickListener { _, _, _ -> if (onClick != null) { onClick(); true } else false }
-            }
-            routeLayer.add(line)
-        }
-        fun addRoute(route: Route, runs: List<TrafficRun>) {
-            addLine(route.geometry, ROUTE_CASING, casingW, null)
-            if (runs.isEmpty()) addLine(route.geometry, TRAFFIC_UNKNOWN, lineW, null)
-            else for (r in runs) addLine(r.points, levelColor(r.level), lineW, null)
-        }
-        val driving = nav?.route
-        if (driving != null) {
-            addRoute(driving, navRuns)
-        } else {
-            previewRoutes.forEachIndexed { i, r ->
-                if (i != selectedIdx) {
-                    addLine(r.geometry, ROUTE_CASING, casingW, null)
-                    addLine(r.geometry, ROUTE_ALT, lineW) { selectRoute(i) }
-                }
-            }
-            previewRoutes.getOrNull(selectedIdx)?.let { addRoute(it, previewRuns) }
-        }
-        mapView.invalidate()
+        overlays.set(NAV_ROUTES, routeFeatures(nav?.route, navRuns, previewRoutes, selectedIdx, previewRuns))
     }
 
     // Fit the whole choice of routes on screen when a new set arrives.
-    LaunchedEffect(previewRoutes) {
-        if (previewRoutes.isEmpty()) return@LaunchedEffect
-        val pts = previewRoutes.flatMap { it.geometry }.map { it.geo() }
+    LaunchedEffect(previewRoutes, map) {
+        val m = map ?: return@LaunchedEffect
+        val pts = previewRoutes.flatMap { it.geometry }
         if (pts.size < 2) return@LaunchedEffect
-        val box = BoundingBox.fromGeoPointsSafe(pts)
-        val fit = { mapView.zoomToBoundingBox(box.increaseByScale(1.25f), true, dp(48f).toInt()) }
-        if (mapView.isLayoutOccurred) fit() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> fit() }
+        val bounds = LatLngBounds.Builder().includes(pts.map { it.ll() }).build()
+        m.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, dp(64f).toInt()))
     }
 
     LaunchedEffect(incidents) {
-        incidentLayer.items.clear()
-        val now = System.currentTimeMillis() / 1000
-        val live = incidents.filter { it.expiresAt !in 1 until now }
-        fun drawnAsLine(inc: Incident) = (inc.geom?.size ?: 0) >= 2 && inc.type in LINE_TYPES
-        // Stretches first so every marker stays on top of them: closures red and dashed, other work orange.
-        for (inc in live) {
-            if (!drawnAsLine(inc)) continue
-            val geom = inc.geom!!
-            val closed = inc.type == Incident.CLOSURE
-            val line = Polyline(mapView).apply {
-                outlinePaint.color = (if (closed) CLOSURE_LINE else WORK_ZONE_LINE).toArgb()
-                outlinePaint.strokeWidth = dp(5f)
-                outlinePaint.strokeCap = android.graphics.Paint.Cap.BUTT
-                outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
-                if (closed) outlinePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(dp(10f), dp(6f)), 0f)
-                setPoints(geom.map { it.geo() })
-                title = incidentLabel(inc.type)
-                snippet = incidentSnippet(context, inc, now)
-            }
-            incidentLayer.add(line)
-        }
-        // Work zones drawn as a line are tapped on it; a marker each would bury the map in icons.
-        // A point-only zone has no line, so it keeps its marker.
-        for (inc in live) {
-            if (inc.origin == Incident.Origin.WORK_ZONE && drawnAsLine(inc)) continue
-            val m = Marker(mapView).apply {
-                position = GeoPoint(inc.lat, inc.lon)
-                icon = ContextCompat.getDrawable(context, incidentIcon(inc.type))
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                title = incidentLabel(inc.type)
-                snippet = incidentSnippet(context, inc, now)
-            }
-            incidentLayer.add(m)
-        }
-        mapView.invalidate()
+        val (lines, points) = incidentFeatures(context, incidents)
+        overlays.set(NAV_INCIDENT_LINES, lines)
+        overlays.set(NAV_INCIDENTS, points)
     }
 
     // Known plate readers, from the region's signed list; tapping one says what the map knows of it.
     LaunchedEffect(knownCameras) {
-        cameraLayer.items.clear()
-        for (c in knownCameras) {
-            val m = Marker(mapView).apply {
-                position = GeoPoint(c.lat, c.lon)
-                icon = ContextCompat.getDrawable(context, R.drawable.ic_camera_alpr)
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                title = "Known plate reader"
-                snippet = cameraSnippet(c)
-            }
-            cameraLayer.add(m)
-        }
-        mapView.invalidate()
+        overlays.set(NAV_CAMERAS, knownCameras.map { c -> pointFeature(c.lat, c.lon, "Known plate reader", cameraSnippet(c), mapOf("icon" to ICON_CAMERA)) })
     }
 
     // Car and destination markers.
@@ -661,81 +648,58 @@ private fun NavMap(
         else -> null
     }
     LaunchedEffect(pos, bearing, dest) {
-        markerLayer.items.clear()
-        if (dest != null) {
-            destMarker.position = dest.geo()
-            markerLayer.add(destMarker)
-        }
-        if (pos != null) {
-            positionMarker.position = pos.geo()
-            // Flat markers turn with the map, so a negative rotation keeps the arrow on the heading.
-            if (bearing != null) positionMarker.rotation = -bearing
-            markerLayer.add(positionMarker)
-        }
-        mapView.invalidate()
+        overlays.set(
+            NAV_MARKERS,
+            listOfNotNull(
+                dest?.let { pointFeature(it.lat, it.lon, props = mapOf("icon" to ICON_DESTINATION, "anchor" to Property.ICON_ANCHOR_BOTTOM, "rotation" to 0.0)) },
+                pos?.let { pointFeature(it.lat, it.lon, props = mapOf("icon" to ICON_POSITION, "anchor" to Property.ICON_ANCHOR_CENTER, "rotation" to (bearing ?: 0f).toDouble())) },
+            ),
+        )
     }
 
-    // Camera: bearing-up follow while navigating, north-up otherwise.
+    // Camera: heading-up follow while navigating, north-up otherwise.
     var centeredOnce by remember { mutableStateOf(false) }
-    LaunchedEffect(nav != null) {
-        if (nav == null) mapView.setMapOrientation(0f, true)
+    LaunchedEffect(nav != null, map) {
+        if (nav == null) map?.animateCamera(CameraUpdateFactory.bearingTo(0.0))
     }
-    LaunchedEffect(pos, bearing, following, nav != null) {
+    LaunchedEffect(pos, bearing, following, nav != null, map) {
+        val m = map ?: return@LaunchedEffect
         val p = pos ?: return@LaunchedEffect
         if (nav != null) {
             if (!following) return@LaunchedEffect
-            val current = mapView.mapOrientation
-            val target = if (bearing != null) ((360f - bearing) % 360f + 360f) % 360f else current
-            val clockwise = ((target - current + 360f) % 360f) < 180f
-            mapView.controller.animateTo(p.geo(), followZoom(nav.speedMps), 900L, target, clockwise)
+            val camera = CameraPosition.Builder().target(p.ll()).zoom(followZoom(nav.speedMps))
+                .bearing(bearing?.toDouble() ?: m.cameraPosition.bearing).build()
+            m.animateCamera(CameraUpdateFactory.newCameraPosition(camera), 900)
         } else if (following && options == null) {
             if (!centeredOnce) {
-                mapView.controller.setZoom(16.0)
-                mapView.controller.setCenter(p.geo())
+                m.moveCamera(CameraUpdateFactory.newLatLngZoom(p.ll(), 15.0))
                 centeredOnce = true
             } else {
-                mapView.controller.animateTo(p.geo())
+                m.animateCamera(CameraUpdateFactory.newLatLng(p.ll()))
             }
         }
     }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                else -> Unit
+    ClairixMapView(
+        overlays = overlays,
+        camera = CameraPosition.Builder()
+            .target(LatLng((graph.minLat + graph.maxLat) / 2, (graph.minLon + graph.maxLon) / 2))
+            .zoom(8.0).build(),
+        modifier = Modifier.fillMaxSize(),
+        minZoom = 3.0,
+        tappable = listOf(NAV_MARKERS, NAV_INCIDENTS, NAV_CAMERAS, NAV_CLOSURE_LINES, NAV_INCIDENT_LINES, NAV_ROUTES),
+        onTap = { f ->
+            val route = if (f.hasProperty("route")) f.getNumberProperty("route").toInt() else -1
+            if (route >= 0 && previewing) { selectRoute(route); true } else !f.hasProperty(FEATURE_TITLE)
+        },
+        onLongPress = { p -> longPress(p.latitude, p.longitude) },
+        onReady = { m ->
+            m.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) userPan()
             }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onPause()
-            routeLayer.items.clear()
-            incidentLayer.items.clear()
-            markerLayer.items.clear()
-            mapView.overlays.removeAll { it !is org.osmdroid.views.overlay.TilesOverlay }
-            mapView.onDetach()
-        }
-    }
-
-    // Decoded tiles held in memory are for nobody once the screen is hidden; they come back
-    // from the tile cache on disk when the map is seen again ([NavMemory]).
-    DisposableEffect(mapView) {
-        val app = context.applicationContext
-        val callbacks = object : ComponentCallbacks2 {
-            override fun onTrimMemory(level: Int) {
-                if (NavMemory.plan(level, navigating = false).tiles) mapView.tileProvider.clearTileCache()
-            }
-            override fun onConfigurationChanged(newConfig: Configuration) = Unit
-            override fun onLowMemory() = mapView.tileProvider.clearTileCache()
-        }
-        app.registerComponentCallbacks(callbacks)
-        onDispose { app.unregisterComponentCallbacks(callbacks) }
-    }
-
-    AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+            map = m
+        },
+    )
 }
 
 /** "Newer Texas map available (built 31 Oct 2026, 202 MB)" over the Drive tab's map, with Update. */

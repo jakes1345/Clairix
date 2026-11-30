@@ -83,3 +83,10 @@ def test_the_command_line_writes_the_record_or_fails(tmp_path):
     assert json.loads(out.read_text())["slug"] == "s"
     assert pmtiles_info.main(["check", write(tmp_path, archive(tile_type=2)), "--slug", "s", "--out", str(out)]) == 1
 
+
+def test_the_required_layers_are_the_ones_the_apps_style_draws():
+    # The app's style is the other end of this list: every source-layer it names must be required here.
+    style = Path(__file__).resolve().parents[2] / "android/app/src/main/assets/map/style.json"
+    doc = json.loads(style.read_text())
+    named = {layer["source-layer"] for layer in doc["layers"] if "source-layer" in layer}
+    assert named == set(pmtiles_info.REQUIRED_LAYERS)
