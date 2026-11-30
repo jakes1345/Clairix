@@ -1,7 +1,7 @@
 name: Firmware
 
 # Builds Clairix's Meshtastic firmware (firmware/README.md): the pinned Meshtastic release
-# (firmware/meshtastic.ref) with the LoRa tracker sweep module, for the three boards the app
+# (firmware/meshtastic.ref) with the LoRa tracker sweep module, for the four boards the app
 # supports first, and keeps the .bin/.uf2/.hex/.zip files as artifacts for testing on a radio.
 # firmware/build.sh runs the host-side test of the channel plans and message codec first, so a
 # broken plan fails here before any toolchain is downloaded. Nothing is published or signed and
@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: [heltec-v3, rak4631, tbeam]
+        board: [heltec-v3, heltec-v4, rak4631, tbeam]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
