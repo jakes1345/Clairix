@@ -584,6 +584,15 @@ android {
         // AndroidX and Google libraries: on 4 November uiautomator 2.4.1 failed
         // lintFullSuiteDebug the same way, so it is reported without failing too.
         informational += "GradleDependency"
+        // AndroidGradlePluginVersion looks up the newest Gradle release the same
+        // way: on 12 November Gradle 8.14.7 came out and the baselined "8.14.6"
+        // message no longer matched, failing every build. Moving the wrapper is a
+        // deliberate change of its own, so it is reported without failing.
+        informational += "AndroidGradlePluginVersion"
+        // LogNotTimber comes with Timber, which MapLibre depends on, and asks every
+        // android.util.Log call to go through Timber. The app does not use Timber and
+        // logs through Log throughout, so the check is off rather than baselined.
+        disable += "LogNotTimber"
     }
 
     sourceSets {
@@ -655,10 +664,14 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
 
-    // Live tile map — renders OpenStreetMap tiles. The network is used only for tile
-    // downloads, which expose the device's IP and the viewed area to the tile server;
-    // no detection data is transmitted.
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Every map in the app (the Map tab, a place's map, the Drive tab): MapLibre Native,
+    // BSD-2-Clause, with no telemetry and no Google services. It draws a state's offline
+    // vector map (nav/VectorMapStore.kt) from the phone's storage, or, with none installed,
+    // raster tiles from the signed tile setting's server, every request through the maps'
+    // own HTTP client (nav/MapTiles.kt), which asks that server for its tiles and nothing
+    // else. The OpenGL ES build: the default build's Vulkan renderer is larger and the
+    // library's own notes list Vulkan driver faults it still works around.
+    implementation("org.maplibre.gl:android-sdk-opengl:13.7.1")
 
     // Card vault — BiometricPrompt and AppCompatActivity for vault unlock
     implementation("androidx.appcompat:appcompat:1.7.0")

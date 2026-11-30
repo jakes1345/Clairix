@@ -2,19 +2,25 @@ name: Maps
 
 # Builds the AGR road graph for each region the app offers and publishes it as
 # graph-<slug>.agr.gz (+ .sha256) on the release tagged maps-<slug>, replacing the
-# previous build. Runs daily so maps track OpenStreetMap edits, whenever the builder
+# previous build, beside the region's plate-reader list and its offline vector map
+# (map-<slug>.pmtiles, + .sha256; docs/OFFLINE-MAPS.md). Runs daily so maps track OpenStreetMap edits, whenever the builder
 # or the region list changes on main, and on demand for one region or all.
 #
-# Four jobs, so the asset signing key never shares a job with the builder, its
+# Four stages, so the asset signing key never shares a job with the builder, its
 # dependencies or the downloaded data:
 #   plan     tests the builder and the signing tool, and lists the regions
-#   build    per region: downloads the extract, builds the graph and the plate-reader
-#            list, and hands them on as artifacts; no secrets
+#   map-sources  downloads Planetiler and the data it builds the vector maps with, once
+#            for every region, each pinned file checked against its SHA-256
+#            (tools/graph-builder/map-sources.json)
+#   build    per region (.github/workflows/maps-build.yml): downloads the extract, builds
+#            the graph, the plate-reader list and the vector map, and hands them on as
+#            artifacts; no secrets. A region whose runner Geofabrik refuses outright is built again on
+#            a new runner (retry-plan-2, build-2, then retry-plan-3, build-3).
 #   sign     the one job that reads ASSET_SIGNING_KEY (environment `assets`): installs
-#            the hash-pinned signing tool, signs every region's checksum file and
+#            the hash-pinned signing tool, signs every region's checksum files and
 #            plate-reader list, and hands on the signatures alone
-#   publish  per region: checks both signatures and the graph against its checksum,
-#            as the app does, then publishes the release
+#   publish  per region: checks the signatures, and the graph and the vector map
+#            against their checksums, as the app does, then publishes the release
 on:
   schedule:
     - cron: '17 6 * * *'
@@ -22,6 +28,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/maps.yml'
+      - '.github/workflows/maps-build.yml'
       - 'tools/graph-builder/**'
   workflow_dispatch:
     inputs:
@@ -46,9 +53,9 @@ jobs:
     outputs:
       regions: ${{ steps.list.outputs.regions }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           # numpy 2.5 (pinned in requirements.txt) ships wheels for 3.12 and newer only.
           python-version: '3.12'
@@ -63,7 +70,10 @@ jobs:
         run: python -m pip install --require-hashes -r tools/graph-builder/requirements.txt -r tools/signing/requirements.txt -r tools/requirements-test.txt
 
       - name: Test graph builder and signing tool
-        run: python -m pytest -q tools/graph-builder/test_build_graph.py tools/graph-builder/test_extract_cameras.py tools/graph-builder/test_extract_info.py tools/signing/test_sign.py
+        run: python -m pytest -q tools/graph-builder/test_build_graph.py tools/graph-builder/test_extract_cameras.py tools/graph-builder/test_extract_info.py tools/graph-builder/test_fetch_extract.py tools/graph-builder/test_retry_plan.py tools/graph-builder/test_map_sources.py tools/graph-builder/test_pmtiles_info.py tools/graph-builder/test_map_glyphs.py tools/signing/test_sign.py
+
+      - name: Check the vector map sources
+        run: python3 tools/graph-builder/map_sources.py check --manifest tools/graph-builder/map-sources.json
 
       - name: Choose regions
         id: list
@@ -86,142 +96,127 @@ jobs:
           echo "regions=$json" >> "$GITHUB_OUTPUT"
           echo "Building ${#regions[@]} region(s)"
 
-  build:
+  # Planetiler, Natural Earth, the lake centerlines and the sea (water polygons), fetched
+  # once per run and handed to every region's build as one artifact, rather than fifty
+  # times from the volunteers who host them. Pinned files are checked against their
+  # SHA-256; the water polygons, rebuilt from OpenStreetMap daily like the extracts, are
+  # recorded instead (map_sources.py), and every region's release notes print the record.
+  map-sources:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      max-parallel: 8
-      matrix:
-        region: ${{ fromJSON(needs.plan.outputs.regions) }}
-
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Resolve region
-        id: region
-        env:
-          REGION: ${{ matrix.region }}
-        run: |
-          slug="${REGION//\//-}"
-          echo "region=$REGION" >> "$GITHUB_OUTPUT"
-          echo "slug=$slug" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # numpy 2.5 (pinned in requirements.txt) ships wheels for 3.12 and newer only.
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: tools/graph-builder/requirements.txt
+          persist-credentials: false
+          sparse-checkout: tools/graph-builder
+          sparse-checkout-cone-mode: false
 
-      # Hash-pinned, as in plan.
-      - name: Install builder dependencies
-        run: python -m pip install --require-hashes -r tools/graph-builder/requirements.txt
-
-      # Geofabrik publishes an MD5 beside every extract. It comes from the same
-      # host, so it proves the download is intact rather than authentic; the
-      # graph built from it is what gets signed below. The MD5, the time the
-      # extract was published and the time its data was cut go into the release
-      # notes (tools/graph-builder/extract_info.py), so a published graph can be
-      # matched to the extract it was built from.
-      - name: Download OSM extract
-        env:
-          REGION: ${{ steps.region.outputs.region }}
-          SLUG: ${{ steps.region.outputs.slug }}
+      - name: Download and check
         run: |
-          url="https://download.geofabrik.de/${REGION}-latest.osm.pbf"
-          echo "Downloading $url"
-          curl -fL --retry 5 --retry-delay 10 --retry-all-errors -D "$RUNNER_TEMP/region.headers" -o "$RUNNER_TEMP/region.osm.pbf" "$url"
-          curl -fL --retry 5 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/region.osm.pbf.md5" "$url.md5"
-          (cd "$RUNNER_TEMP" && sed 's#  .*#  region.osm.pbf#' region.osm.pbf.md5 | md5sum -c -)
-          ls -l "$RUNNER_TEMP/region.osm.pbf"
-          mkdir -p dist
-          python3 tools/graph-builder/extract_info.py record --pbf "$RUNNER_TEMP/region.osm.pbf" \
-            --md5 "$RUNNER_TEMP/region.osm.pbf.md5" --headers "$RUNNER_TEMP/region.headers" \
-            --url "$url" --region "$REGION" --out "dist/source-$SLUG.json"
+          python3 tools/graph-builder/map_sources.py fetch --manifest tools/graph-builder/map-sources.json \
+            --dir "$RUNNER_TEMP/map-sources" --record "$RUNNER_TEMP/map-sources/map-sources-record.json"
 
-      # The plate readers (Flock and others) mapped in the same extract, as a small
-      # file beside the graph; the app shows them, warns of them and routes around them.
-      - name: Extract plate readers
-        env:
-          SLUG: ${{ steps.region.outputs.slug }}
-        run: |
-          mkdir -p dist
-          python3 tools/graph-builder/extract_cameras.py "$RUNNER_TEMP/region.osm.pbf" "dist/cameras-$SLUG.json.gz" --region "$SLUG"
-
-      - name: Build graph
-        env:
-          SLUG: ${{ steps.region.outputs.slug }}
-        run: |
-          mkdir -p dist
-          # File-backed node index keeps RAM free for the graph arrays on large states.
-          python3 tools/graph-builder/build_graph.py "$RUNNER_TEMP/region.osm.pbf" "dist/graph-$SLUG.agr" \
-            --region "$SLUG" --index "sparse_file_array,$RUNNER_TEMP/nodes.idx"
-          rm -f "$RUNNER_TEMP/nodes.idx" "$RUNNER_TEMP/region.osm.pbf"
-
-      - name: Compress and report
-        env:
-          SLUG: ${{ steps.region.outputs.slug }}
-        run: |
-          agr="dist/graph-$SLUG.agr"
-          file="$agr.gz"
-          read -r version nodes edges shape <<< "$(od -An -tu4 -j4 -N16 "$agr")"
-          raw=$(stat -c %s "$agr")
-          gzip -9 -f "$agr"
-          (cd dist && sha256sum "graph-$SLUG.agr.gz" > "graph-$SLUG.agr.gz.sha256")
-          size=$(stat -c %s "$file")
-
-      - name: Report
-        env:
-          SLUG: ${{ steps.region.outputs.slug }}
-        run: |
-          agr="dist/graph-$SLUG.agr"
-          file="$agr.gz"
-          read -r version nodes edges shape <<< "$(zcat "$file" | od -An -tu4 -j4 -N16)"
-          raw=$(zcat "$file" | wc -c)
-          size=$(stat -c %s "$file")
-          echo "AGR version $version: $nodes nodes, $edges edges, $shape shape points"
-          echo "uncompressed $raw bytes, compressed $size bytes"
-          {
-            echo "### Road graph \`$SLUG\`"
-            echo ""
-            echo "| | |"
-            echo "|---|---|"
-            echo "| Nodes | $nodes |"
-            echo "| Edges | $edges |"
-            echo "| Shape points | $shape |"
-            echo "| Uncompressed | $raw bytes |"
-            echo "| graph-$SLUG.agr.gz | $size bytes |"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      # The graph itself goes straight to publish; sign gets only what is signed
-      # (the graph's checksum file and the plate-reader list) and the extract's record.
-      - name: Keep the graph
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: graph-${{ steps.region.outputs.slug }}
-          path: dist/graph-${{ steps.region.outputs.slug }}.agr.gz
+          name: map-sources
+          path: ${{ runner.temp }}/map-sources
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
+          # Zip files and a jar: compressing them again gains nothing.
+          compression-level: 0
 
-      - name: Keep what is signed
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+  # Each round builds its regions on fresh runners (.github/workflows/maps-build.yml). A
+  # region whose runner download.geofabrik.de refused outright is built again in the next
+  # round, on a new runner; only in the third round is that a failure.
+  build:
+    needs: [plan, map-sources]
+    uses: ./.github/workflows/maps-build.yml
+    with:
+      regions: ${{ needs.plan.outputs.regions }}
+      round: 1
+      final: false
+
+  retry-plan-2:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      regions: ${{ steps.list.outputs.regions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: tosign-${{ steps.region.outputs.slug }}
-          path: |
-            dist/graph-${{ steps.region.outputs.slug }}.agr.gz.sha256
-            dist/cameras-${{ steps.region.outputs.slug }}.json.gz
-            dist/source-${{ steps.region.outputs.slug }}.json
-          if-no-files-found: error
-          retention-days: 3
+          persist-credentials: false
+          sparse-checkout: tools/graph-builder/retry_plan.py
+          sparse-checkout-cone-mode: false
 
-  # The checksum file is signed with the asset signing key; the app verifies the
-  # signature with the public key it was built with, then the graph against the
-  # signed checksum. Nothing unsigned is published. Every region that built is
+      - name: List the regions Geofabrik refused
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REGIONS: ${{ needs.plan.outputs.regions }}
+        run: |
+          regions=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' \
+            | python3 tools/graph-builder/retry_plan.py --regions "$REGIONS" --attempt "$GITHUB_RUN_ATTEMPT" --round 1)
+          echo "regions=$regions" >> "$GITHUB_OUTPUT"
+          echo "Building again on new runners: $regions"
+
+  build-2:
+    needs: retry-plan-2
+    if: ${{ !cancelled() && needs.retry-plan-2.result == 'success' && needs.retry-plan-2.outputs.regions != '[]' }}
+    uses: ./.github/workflows/maps-build.yml
+    with:
+      regions: ${{ needs.retry-plan-2.outputs.regions }}
+      round: 2
+      final: false
+
+  retry-plan-3:
+    needs: [retry-plan-2, build-2]
+    if: ${{ !cancelled() && needs.retry-plan-2.result == 'success' && needs.retry-plan-2.outputs.regions != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      regions: ${{ steps.list.outputs.regions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/graph-builder/retry_plan.py
+          sparse-checkout-cone-mode: false
+
+      - name: List the regions Geofabrik refused again
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REGIONS: ${{ needs.retry-plan-2.outputs.regions }}
+        run: |
+          regions=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' \
+            | python3 tools/graph-builder/retry_plan.py --regions "$REGIONS" --attempt "$GITHUB_RUN_ATTEMPT" --round 2)
+          echo "regions=$regions" >> "$GITHUB_OUTPUT"
+          echo "Building again on new runners: $regions"
+
+  build-3:
+    needs: retry-plan-3
+    if: ${{ !cancelled() && needs.retry-plan-3.result == 'success' && needs.retry-plan-3.outputs.regions != '[]' }}
+    uses: ./.github/workflows/maps-build.yml
+    with:
+      regions: ${{ needs.retry-plan-3.outputs.regions }}
+      round: 3
+      final: true
+
+  # The checksum files are signed with the asset signing key; the app verifies the
+  # signature with the public key it was built with, then the graph or the vector map
+  # against the signed checksum. Nothing unsigned is published. Every region that built is
   # signed, so one region failing does not hold the others back.
   sign:
-    needs: [plan, build]
+    needs: [plan, build, build-2, build-3]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -229,7 +224,7 @@ jobs:
     outputs:
       regions: ${{ steps.sign.outputs.regions }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -237,14 +232,14 @@ jobs:
             android/asset-signing.pub
           sparse-checkout-cone-mode: false
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
       - name: Install the signing tool (hash-pinned)
         run: python -m pip install --require-hashes -r tools/signing/requirements.txt
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: tosign-*
           path: dist
@@ -256,7 +251,7 @@ jobs:
           ASSET_SIGNING_KEY: ${{ secrets.ASSET_SIGNING_KEY }}
         run: |
           shopt -s nullglob
-          files=(dist/graph-*.agr.gz.sha256 dist/cameras-*.json.gz)
+          files=(dist/graph-*.agr.gz.sha256 dist/map-*.pmtiles.sha256 dist/cameras-*.json.gz)
           if [ "${#files[@]}" = 0 ]; then
             echo "::error::No region was built, so there is nothing to sign"
             exit 1
@@ -267,7 +262,7 @@ jobs:
           echo "regions=$regions" >> "$GITHUB_OUTPUT"
           echo "Signed: $regions"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signatures
           path: dist/*.sig
@@ -278,7 +273,7 @@ jobs:
     needs: sign
     if: ${{ !cancelled() && needs.sign.result == 'success' && needs.sign.outputs.regions != '[]' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     permissions:
       contents: write
     strategy:
@@ -288,7 +283,7 @@ jobs:
         region: ${{ fromJSON(needs.sign.outputs.regions) }}
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -305,46 +300,53 @@ jobs:
           echo "region=$REGION" >> "$GITHUB_OUTPUT"
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: graph-${{ steps.region.outputs.slug }}
           path: dist
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vector-${{ steps.region.outputs.slug }}
+          path: dist
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tosign-${{ steps.region.outputs.slug }}
           path: dist
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: signatures
           path: dist
 
       # What the app checks before it uses a map, checked here before anything is
       # published: each signature against the key the app is built with (as the
-      # release notes tell anyone to check SHA256SUMS.txt), then the graph against
-      # the signed checksum.
+      # release notes tell anyone to check SHA256SUMS.txt), then the graph and the
+      # vector map against their signed checksums.
       - name: Check the signatures and the checksum
         env:
           SLUG: ${{ steps.region.outputs.slug }}
         run: |
           cd dist
-          for f in "graph-$SLUG.agr.gz.sha256" "cameras-$SLUG.json.gz"; do
+          for f in "graph-$SLUG.agr.gz.sha256" "map-$SLUG.pmtiles.sha256" "cameras-$SLUG.json.gz"; do
             sed 's/$/==/' "$f.sig" | base64 -d > "$RUNNER_TEMP/file.sig"
             openssl pkeyutl -verify -pubin -inkey ../android/asset-signing.pem -rawin -in "$f" -sigfile "$RUNNER_TEMP/file.sig"
           done
           sha256sum -c "graph-$SLUG.agr.gz.sha256"
+          sha256sum -c "map-$SLUG.pmtiles.sha256"
 
       - name: Compose the release notes
         env:
           SLUG: ${{ steps.region.outputs.slug }}
         run: |
           python3 tools/graph-builder/extract_info.py notes "dist/source-$SLUG.json" \
-            --slug "$SLUG" --run-id "$GITHUB_RUN_ID" --sha "$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
+            --slug "$SLUG" --run-id "$GITHUB_RUN_ID" --sha "$GITHUB_SHA" \
+            --map "dist/mapinfo-$SLUG.json" --sources "dist/map-sources-$SLUG.json" > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
 
       - name: Publish release asset
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: maps-${{ steps.region.outputs.slug }}
           name: Road graph ${{ steps.region.outputs.region }}
@@ -355,6 +357,9 @@ jobs:
             dist/graph-${{ steps.region.outputs.slug }}.agr.gz.sha256.sig
             dist/cameras-${{ steps.region.outputs.slug }}.json.gz
             dist/cameras-${{ steps.region.outputs.slug }}.json.gz.sig
+            dist/map-${{ steps.region.outputs.slug }}.pmtiles
+            dist/map-${{ steps.region.outputs.slug }}.pmtiles.sha256
+            dist/map-${{ steps.region.outputs.slug }}.pmtiles.sha256.sig
           overwrite_files: true
           prerelease: true
           make_latest: false
@@ -362,14 +367,14 @@ jobs:
   # A red daily run is otherwise seen by nobody: one issue for the run (not one per
   # region), or a comment on the open one (.github/scripts/report-failure.sh).
   alert:
-    needs: [plan, build, sign, publish]
+    needs: [plan, map-sources, build, retry-plan-2, build-2, retry-plan-3, build-3, sign, publish]
     if: failure()
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/scripts
 
@@ -378,6 +383,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FAILURE_TITLE: Maps publish failing
           FAILURE_MEANS: >-
-            At least one region's road graph or plate-reader list was not rebuilt and published
+            At least one region's road graph, plate-reader list or vector map was not rebuilt and published
             (the run's job list says which). Phones keep that region's last published files.
         run: .github/scripts/report-failure.sh

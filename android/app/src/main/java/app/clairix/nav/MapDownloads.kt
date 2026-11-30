@@ -85,6 +85,37 @@ object MapDownloads {
         )
     }
 
+    /**
+     * What a state's offline vector map would cost ([VectorMapStore]). It is installed as it
+     * is downloaded, so the space it takes is the download; on an update the old one stays
+     * usable until the new one is in place, so an update needs the same room as a first
+     * download.
+     */
+    fun vectorPlan(downloadBytes: Long?, freeBytes: Long, metered: Boolean, replacing: Boolean): Plan = Plan(
+        downloadBytes = downloadBytes,
+        installedBytes = downloadBytes,
+        requiredFreeBytes = downloadBytes?.let { it + SPARE_BYTES },
+        freeBytes = freeBytes,
+        estimated = false,
+        metered = metered,
+        replacing = replacing,
+    )
+
+    /** What a state's row offers for its offline vector map. */
+    enum class VectorOffer { DOWNLOAD, UPDATE, CURRENT }
+
+    /**
+     * [VectorOffer.DOWNLOAD] when no vector map of the state is on the phone,
+     * [VectorOffer.UPDATE] when the signed checksum published today, [published], is not the
+     * one recorded at install, [recorded] (null when it has not been read), and
+     * [VectorOffer.CURRENT] otherwise.
+     */
+    fun vectorOffer(installed: Boolean, recorded: String?, published: String?): VectorOffer = when {
+        !installed -> VectorOffer.DOWNLOAD
+        published != null && !checksumCurrent(recorded, published) -> VectorOffer.UPDATE
+        else -> VectorOffer.CURRENT
+    }
+
     /** Whether the map built at [publishedBuiltAt] is newer than the one on the phone; null when the published one's date is unknown. */
     fun isNewer(installedBuiltAt: Long, publishedBuiltAt: Long?): Boolean? = publishedBuiltAt?.let { it > installedBuiltAt }
 

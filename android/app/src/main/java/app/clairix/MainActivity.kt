@@ -55,16 +55,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import android.content.res.Resources
-import android.graphics.Bitmap
-import android.graphics.Paint as AndroidPaint
-import android.graphics.drawable.BitmapDrawable
-import androidx.compose.ui.viewinterop.AndroidView
 import app.clairix.CatcherFinding
 import app.clairix.analysis.CellMonitor
 import app.clairix.analysis.CellularExposure
@@ -89,6 +84,7 @@ import app.clairix.security.HistoryRetention
 import app.clairix.security.UnlockLedger
 import app.clairix.detect.BleNames
 import app.clairix.detect.KarmaTrap
+import app.clairix.detect.TirePressure
 import app.clairix.detect.VehicleTrips
 import app.clairix.comms.CallManager
 import app.clairix.comms.CallPhase
@@ -100,16 +96,13 @@ import app.clairix.comms.PairingCode
 import app.clairix.comms.PanicResult
 import app.clairix.comms.SosGate
 import app.clairix.ui.appResources
+import org.maplibre.android.style.expressions.Expression
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.osmdroid.config.Configuration as OsmConfig
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.Polyline
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -1755,6 +1748,11 @@ private fun DetectionDetail(d: Detection, trusted: Boolean, onShowExplainer: (()
                 valueColor = if (d.services.isEmpty()) c.textSubtle else c.textMuted
             )
             KeyValueRow(stringResource(R.string.scan_address), BleNames.formatMac(d.address) + (d.addressKind?.let { " · $it" } ?: ""))
+            d.tire?.let { tire ->
+                KeyValueRow(stringResource(R.string.scan_tire_sensor_id), tire.sensorId)
+                val reading = tire.summary()
+                if (reading.isNotEmpty()) KeyValueRow(stringResource(R.string.scan_tire_reading), reading)
+            }
         }
 
         SectionHeader(stringResource(R.string.scan_observation))
@@ -1816,31 +1814,54 @@ private fun DetectionDetail(d: Detection, trusted: Boolean, onShowExplainer: (()
                 )
             }
             val rotating = TrustBook.rotating(d)
-            SecondaryButton(
-                stringResource(R.string.scan_mark_as_mine),
-                onClick = { Registry.trust(d.address, label = d.name, rotating = rotating) },
-                tone = Tone.Safe,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                if (rotating) {
-                    stringResource(R.string.scan_marking_it_as_yours_removes_it)
-                } else {
-                    stringResource(R.string.scan_marking_it_as_yours_removes_it_2)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = c.textSubtle
-            )
+            if (d.tire != null) {
+                // A car's own Bluetooth tire sensors ride along on every drive: marked as a
+                // set, with each kept as its own device so one can be taken back alone.
+                val everything by Registry.detections.collectAsStateWithLifecycle()
+                val trustedNow by Registry.trusted.collectAsStateWithLifecycle()
+                val set = remember(d, everything, trustedNow) { TirePressure.sameVehicle(d, everything, trustedNow) }
+                val labels = LinkedHashMap<String, String?>()
+                for (s in set) {
+                    val wheel = s.tire?.wheel
+                    labels[s.address] =
+                        if (wheel != null) stringResource(R.string.scan_tire_label_wheel, wheel) else stringResource(R.string.scan_tire_label)
+                }
+                SecondaryButton(
+                    pluralStringResource(R.plurals.scan_mark_my_car_tires, set.size, set.size),
+                    onClick = { Registry.trustTires(labels) },
+                    tone = Tone.Safe,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    stringResource(R.string.scan_marking_tires_as_yours, set.joinToString(", ") { it.tire?.sensorId ?: it.address }),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSubtle
+                )
+            } else {
+                SecondaryButton(
+                    stringResource(R.string.scan_mark_as_mine),
+                    onClick = { Registry.trust(d.address, label = d.name, rotating = rotating) },
+                    tone = Tone.Safe,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    if (rotating) {
+                        stringResource(R.string.scan_marking_it_as_yours_removes_it)
+                    } else {
+                        stringResource(R.string.scan_marking_it_as_yours_removes_it_2)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSubtle
+                )
+            }
         }
     }
 }
 
 // ── Map screen ─────────────────────────────────────────────────────────
 
-private data class MarkerKey(val argbFill: Int, val sizeDp: Int, val outlineArgb: Int?)
-
 /**
- * The theme's colours as the ARGB ints osmdroid draws with, read once per
+ * The theme's colours as the ARGB ints the map's layers are coloured with, read once per
  * composition so the map follows the selected theme like everything else.
  */
 private data class MarkerPalette(
@@ -1850,39 +1871,6 @@ private data class MarkerPalette(
     val info: Int,
     val ring: Int
 )
-
-/**
- * Marker icons by (colour, size, outline). The overlays are rebuilt whenever a fix
- * or a device position changes and used to allocate a fresh bitmap for every marker
- * each time; there are only a handful of distinct icons, so they are drawn once and
- * shared.
- *
- * Touched only from the main thread (composition and effects).
- */
-private val markerCache = HashMap<MarkerKey, BitmapDrawable>()
-
-private fun markerBitmap(argbFill: Int, sizeDp: Int, outlineArgb: Int? = null): BitmapDrawable =
-    markerCache.getOrPut(MarkerKey(argbFill, sizeDp, outlineArgb)) {
-        drawMarkerBitmap(argbFill, sizeDp, outlineArgb)
-    }
-
-private fun drawMarkerBitmap(argbFill: Int, sizeDp: Int, outlineArgb: Int?): BitmapDrawable {
-    val px = (sizeDp * Resources.getSystem().displayMetrics.density + 0.5f).toInt()
-    val bm = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-    val canvas = android.graphics.Canvas(bm)
-    val paint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        color = argbFill
-        style = AndroidPaint.Style.FILL
-    }
-    canvas.drawCircle(px / 2f, px / 2f, px / 2f - 1f, paint)
-    if (outlineArgb != null) {
-        paint.color = outlineArgb
-        paint.style = AndroidPaint.Style.STROKE
-        paint.strokeWidth = px * 0.18f
-        canvas.drawCircle(px / 2f, px / 2f, px / 2f - 2f, paint)
-    }
-    return BitmapDrawable(Resources.getSystem(), bm)
-}
 
 private fun threatArgb(p: MarkerPalette, threat: Threat, following: Boolean): Int = when {
     following || threat.ordinal >= Threat.HIGH.ordinal -> p.danger
@@ -1900,8 +1888,98 @@ private fun trailArgb(p: MarkerPalette, threat: Threat): Int = when (threat) {
     else -> p.subtle
 }
 
-/** osmdroid's global configuration, once per process: see [app.clairix.nav.MapTiles]. Main thread only (called from composition). */
-private fun configureOsm(context: android.content.Context) = app.clairix.nav.MapTiles.configure(context)
+// The Map tab's two overlay sources: lines (the GPS track, the devices' trails) under
+// points (reports, devices, cell anomalies, the position), each feature carrying its own
+// colour and size, drawn as the dots with rings the map has always used.
+private const val SCAN_LINES = "scan-lines"
+private const val SCAN_POINTS = "scan-points"
+
+/** A marker at [at]: a dot [sizeDp] across in [fill], ringed in [ring] when given; [order] puts it over lower ones. */
+private fun scanDot(at: app.clairix.nav.LatLon, title: String, snippet: String, fill: Int, sizeDp: Int, ring: Int?, order: Int) =
+    app.clairix.nav.pointFeature(
+        at.lat, at.lon, title, snippet,
+        mapOf(
+            "color" to app.clairix.nav.cssColor(fill), "radius" to sizeDp / 2.0, "order" to order,
+            "ring" to app.clairix.nav.cssColor(ring ?: 0), "ringWidth" to if (ring != null) sizeDp * 0.18 else 0.0,
+        ),
+    )
+
+private fun scanOverlays() = app.clairix.nav.MapOverlays(listOf(SCAN_LINES, SCAN_POINTS)) { style ->
+    style.addLayer(
+        org.maplibre.android.style.layers.LineLayer(SCAN_LINES, SCAN_LINES).withProperties(
+            org.maplibre.android.style.layers.PropertyFactory.lineColor(Expression.toColor(Expression.get("color"))),
+            org.maplibre.android.style.layers.PropertyFactory.lineWidth(Expression.get("width")),
+            org.maplibre.android.style.layers.PropertyFactory.lineCap(org.maplibre.android.style.layers.Property.LINE_CAP_ROUND),
+            org.maplibre.android.style.layers.PropertyFactory.lineJoin(org.maplibre.android.style.layers.Property.LINE_JOIN_ROUND),
+        ),
+    )
+    style.addLayer(
+        org.maplibre.android.style.layers.CircleLayer(SCAN_POINTS, SCAN_POINTS).withProperties(
+            org.maplibre.android.style.layers.PropertyFactory.circleColor(Expression.toColor(Expression.get("color"))),
+            org.maplibre.android.style.layers.PropertyFactory.circleRadius(Expression.get("radius")),
+            org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor(Expression.toColor(Expression.get("ring"))),
+            org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth(Expression.get("ringWidth")),
+            org.maplibre.android.style.layers.PropertyFactory.circleSortKey(Expression.get("order")),
+        ),
+    )
+}
+
+/** What the Map tab draws: the track and trails, then every marker, in drawing order. */
+private fun scanFeatures(
+    mapData: MapData,
+    status: ScanStatus,
+    sharedThreats: List<app.clairix.comms.SharedThreat>,
+    palette: MarkerPalette,
+    res: Resources,
+    now: Long,
+): Pair<List<org.maplibre.geojson.Feature>, List<org.maplibre.geojson.Feature>> {
+    val lines = mutableListOf<org.maplibre.geojson.Feature>()
+    val points = mutableListOf<org.maplibre.geojson.Feature>()
+    // Community threat markers: reports from group members carry their own position, so
+    // they are drawn whether or not this phone has a fix.
+    for (threat in sharedThreats) {
+        if (threat.expiresAt < now) continue
+        val argb = when (threat.severity) {
+            "CRITICAL", "HIGH" -> palette.danger
+            "MEDIUM" -> palette.caution
+            else -> palette.subtle
+        }
+        points += scanDot(app.clairix.nav.LatLon(threat.lat, threat.lon), "${threat.fromName}: ${threat.title}", "${threat.kind} · ${fmtAgo(res, now, threat.ts)}", argb, 10, palette.ring, 0)
+    }
+    if (status.lat == null || status.lon == null) return lines to points
+    if (mapData.track.size > 1) {
+        app.clairix.nav.lineFeature(
+            mapData.track.map { app.clairix.nav.LatLon(it.lat, it.lon) },
+            props = mapOf("color" to app.clairix.nav.cssColor((palette.info and 0x00FFFFFF) or (180 shl 24)), "width" to 3.0),
+        )?.let { lines += it }
+    }
+    // Device trails: the distinct places each tracker was heard, joined in the order they
+    // were first visited, so the path it took alongside the user shows.
+    for (trail in mapData.devices) {
+        val argb = (trailArgb(palette, trail.threat) and 0x00FFFFFF) or (200 shl 24)
+        app.clairix.nav.lineFeature(
+            trail.points.map { app.clairix.nav.LatLon(it.lat, it.lon) },
+            title = trail.name, snippet = plural(trail.points.size, "place"),
+            props = mapOf("color" to app.clairix.nav.cssColor(argb), "width" to 4.0),
+        )?.let { lines += it }
+    }
+    for (trail in mapData.devices) {
+        // points is a set of distinct places in insertion order, so its last entry is the
+        // last *new* place, not the last fix. A→B→A would leave the marker at B.
+        val pt = trail.lastHeardAt ?: trail.points.lastOrNull() ?: continue
+        points += scanDot(
+            app.clairix.nav.LatLon(pt.lat, pt.lon), trail.name, "%.6f, %.6f".format(pt.lat, pt.lon),
+            threatArgb(palette, trail.threat, trail.following), if (trail.following) 22 else 16, null, 1,
+        )
+    }
+    // Cell anomaly markers, larger with an outline.
+    for (cm in mapData.cells) {
+        points += scanDot(app.clairix.nav.LatLon(cm.point.lat, cm.point.lon), cm.label, "%.6f, %.6f".format(cm.point.lat, cm.point.lon), threatArgb(palette, cm.level, false), 20, palette.ring, 2)
+    }
+    // Current position: an info-coloured dot with a ring in the text colour.
+    points += scanDot(app.clairix.nav.LatLon(status.lat, status.lon), "Your position", "%.6f, %.6f".format(status.lat, status.lon), palette.info, 20, palette.ring, 3)
+    return lines to points
+}
 
 @Composable
 private fun MapScreen() {
@@ -1925,179 +2003,41 @@ private fun MapScreen() {
         ring = theme.text.toArgb()
     )
 
-    val mapView = remember {
-        configureOsm(context)
-        // The tile server is the signed tile setting's (OpenStreetMap's until one
-        // names another), and every tile answer is counted for the notice below.
-        app.clairix.nav.MapTiles.newMapView(context).apply {
-            // Tiles are 256 px; drawn unscaled, a phone screen at zoom 17 is around
-            // fifty of them, and every pan, zoom or visit to this tab fetched that
-            // many. Scaled to the display density it is a dozen or so, and the map
-            // labels become legible at arm's length.
-            setTilesScaledToDpi(true)
-            setMultiTouchControls(true)
-            // The zoom buttons stand at the right edge, so the bottom edge stays
-            // free for the map credit and the banners above it.
-            zoomController.display.setPositions(
-                false,
-                org.osmdroid.views.CustomZoomButtonsDisplay.HorizontalPosition.RIGHT,
-                org.osmdroid.views.CustomZoomButtonsDisplay.VerticalPosition.CENTER
-            )
-            controller.setZoom(17.0)
-            isFlingEnabled = true
-        }
-    }
-    app.clairix.nav.FollowTileServer(mapView)
-
+    val overlays = remember { scanOverlays() }
+    var map by remember { mutableStateOf<org.maplibre.android.maps.MapLibreMap?>(null) }
     // Only center the map on the very first GPS fix; after that the user controls it.
     var hasCentered by remember { mutableStateOf(false) }
 
     LaunchedEffect(status.lat, status.lon, mapData, sharedThreats, palette) {
-        // Rebuild all overlays except the tile layer. This runs before the fix check
-        // on purpose: ACTION_CLEAR resets the registry, which drops the fix to null,
-        // and returning first left the cleared devices' markers and trails on screen.
-        mapView.overlays.removeAll { it !is org.osmdroid.views.overlay.TilesOverlay }
-
-        // Community threat markers: reports from group members carry their own
-        // position, so they are drawn whether or not this phone has a fix — a member
-        // indoors with no GPS still needs to see what was reported around them.
+        // Every overlay is rebuilt. This runs before the fix check on purpose: ACTION_CLEAR
+        // resets the registry, which drops the fix to null, and returning first left the
+        // cleared devices' markers and trails on screen.
         val now = System.currentTimeMillis()
-        for (threat in sharedThreats) {
-            if (threat.expiresAt < now) continue
-            val markerArgb = when (threat.severity) {
-                "CRITICAL", "HIGH" -> palette.danger
-                "MEDIUM" -> palette.caution
-                else -> palette.subtle
-            }
-            val marker = Marker(mapView).apply {
-                position = GeoPoint(threat.lat, threat.lon)
-                title = "${threat.fromName}: ${threat.title}"
-                snippet = "${threat.kind} · ${fmtAgo(mapView.context.resources, now, threat.ts)}"
-                icon = markerBitmap(markerArgb, 10, outlineArgb = palette.ring)
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            }
-            mapView.overlays.add(marker)
-        }
-
+        val (lines, points) = scanFeatures(mapData, status, sharedThreats, palette, context.resources, now)
+        overlays.set(SCAN_LINES, lines)
+        overlays.set(SCAN_POINTS, points)
+        val m = map ?: return@LaunchedEffect
+        if (hasCentered) return@LaunchedEffect
         val lat = status.lat
         val lon = status.lon
-        if (lat == null || lon == null) {
-            // No fix: nothing of our own to draw, but centre on the community reports
-            // once so they are not off-screen somewhere in the default viewport.
-            if (!hasCentered) {
-                sharedThreats.firstOrNull { it.expiresAt >= now }?.let {
-                    mapView.controller.setCenter(GeoPoint(it.lat, it.lon))
-                    hasCentered = true
-                }
-            }
-            mapView.invalidate()
-            return@LaunchedEffect
-        }
-
-        // GPS track
-        if (mapData.track.size > 1) {
-            val line = Polyline(mapView).apply {
-                outlinePaint.color = palette.info
-                outlinePaint.strokeWidth = 8f
-                outlinePaint.alpha = 180
-                setPoints(mapData.track.map { GeoPoint(it.lat, it.lon) })
-            }
-            mapView.overlays.add(0, line)
-        }
-
-        // Device trails: the distinct places each tracker was heard, joined in the
-        // order they were first visited, so the path it took alongside the user shows.
-        val trailWidthPx = 4f * Resources.getSystem().displayMetrics.density
-        for (trail in mapData.devices) {
-            if (trail.points.size < 2) continue
-            val line = Polyline(mapView).apply {
-                outlinePaint.color = trailArgb(palette, trail.threat)
-                outlinePaint.strokeWidth = trailWidthPx
-                outlinePaint.alpha = 200
-                setPoints(trail.points.map { GeoPoint(it.lat, it.lon) })
-                title = trail.name
-                snippet = plural(trail.points.size, "place")
-            }
-            mapView.overlays.add(line)
-        }
-
-        // Device markers
-        for (trail in mapData.devices) {
-            // points is a set of distinct places in insertion order, so its last entry
-            // is the last *new* place, not the last fix. A→B→A would leave the marker at B.
-            val pt = trail.lastHeardAt ?: trail.points.lastOrNull() ?: continue
-            val argb = threatArgb(palette, trail.threat, trail.following)
-            val sizeDp = if (trail.following) 22 else 16
-            val marker = Marker(mapView).apply {
-                position = GeoPoint(pt.lat, pt.lon)
-                title = trail.name
-                snippet = "%.6f, %.6f".format(pt.lat, pt.lon)
-                icon = markerBitmap(argb, sizeDp)
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            }
-            mapView.overlays.add(marker)
-        }
-
-        // Cell anomaly markers (larger with outline)
-        for (cm in mapData.cells) {
-            val argb = threatArgb(palette, cm.level, false)
-            val marker = Marker(mapView).apply {
-                position = GeoPoint(cm.point.lat, cm.point.lon)
-                title = cm.label
-                snippet = "%.6f, %.6f".format(cm.point.lat, cm.point.lon)
-                icon = markerBitmap(argb, 20, outlineArgb = palette.ring)
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            }
-            mapView.overlays.add(marker)
-        }
-
-        // Current position: an info-coloured dot with a ring in the text colour
-        val posMarker = Marker(mapView).apply {
-            position = GeoPoint(lat, lon)
-            title = "Your position"
-            snippet = "%.6f, %.6f".format(lat, lon)
-            icon = markerBitmap(palette.info, 20, outlineArgb = palette.ring)
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-        }
-        mapView.overlays.add(posMarker)
-
-        if (!hasCentered) {
-            mapView.controller.setCenter(GeoPoint(lat, lon))
+        // No fix: centre on the community reports once, so they are not off-screen somewhere.
+        val target = if (lat != null && lon != null) org.maplibre.android.geometry.LatLng(lat, lon)
+        else sharedThreats.firstOrNull { it.expiresAt >= now }?.let { org.maplibre.android.geometry.LatLng(it.lat, it.lon) }
+        if (target != null) {
+            m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLng(target))
             hasCentered = true
-        }
-        mapView.invalidate()
-    }
-
-    // The MapView follows the Activity's lifecycle, not just composition: it used to
-    // be resumed once when the tab appeared and paused only when the tab was left,
-    // so backgrounding Clairix on the Map tab left its tile threads and animations
-    // running. Registering the observer on an already-resumed lifecycle replays
-    // ON_RESUME, which is what brings the view up on first composition.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onPause()
-            // Leaving the tab discards this MapView (it lives in remember{}), so it has
-            // to release its tile provider threads and caches, or every visit to the
-            // Map tab leaked one. Overlays are dropped from the list first: detaching
-            // a Marker recycles its icon, and the icons are shared via markerCache.
-            // Plain removal from the list does not detach, so they survive for reuse.
-            mapView.overlays.removeAll { it !is org.osmdroid.views.overlay.TilesOverlay }
-            mapView.onDetach()
         }
     }
 
     Box(Modifier.fillMaxSize()) {
-        AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+        // Zoom 16 is what zoom 17 was on the old tile map: MapLibre's tiles are twice the size.
+        app.clairix.nav.ClairixMapView(
+            overlays = overlays,
+            camera = org.maplibre.android.camera.CameraPosition.Builder().target(org.maplibre.android.geometry.LatLng(0.0, 0.0)).zoom(16.0).build(),
+            modifier = Modifier.fillMaxSize(),
+            tappable = listOf(SCAN_POINTS, SCAN_LINES),
+            onReady = { map = it },
+        )
 
         // Overlays: where the fix is, how many devices are drawn, and any alert.
         Column(
