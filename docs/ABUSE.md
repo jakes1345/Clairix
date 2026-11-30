@@ -154,3 +154,26 @@ then set `OPERATOR_KEYS` to the key it prints, `OPERATOR_CONTACT` to
 Worker. Until `OPERATOR_KEYS` and `ADMIN_SECRET` are both set nobody can be
 suspended; until `OPERATOR_CONTACT` is, a suspended phone is told to appeal to
 whoever runs the relay.
+
+## Open registration
+
+The project's relay gives numbers without an invite (`OPEN_REGISTRATION = "on"`
+in `comms-worker/wrangler.toml`), so people with nobody to invite them can join.
+What keeps that from becoming a supply of scam and spam numbers:
+
+- **A daily cap.** At most `OPEN_REGISTRATION_PER_DAY` (50) numbers a UTC day
+  for the whole relay, and each address meets the per-address registration
+  limit every registration does. Invites and the enrollment secret are outside
+  the cap.
+- **Two weeks as a new number.** A number made without an invite cannot make
+  invites. Otherwise each invite would be one more number outside the cap. It
+  starts with no ClairixCoin, so signing up again and again earns nothing, and
+  it is issued at most 200 delivery tokens an hour instead of 1,000. That is
+  room for a 5 MB video, not for a flood. Nobody else is told a number is new.
+- **What every number already meets.** A stranger's first message lands in
+  message requests. A stranger can use only a small share of anyone's mailbox
+  (contact passes). Anyone can report a number in one tap, and the operator can
+  suspend it (above).
+
+To close it again, set `OPEN_REGISTRATION` to `"off"` (or remove it) and
+deploy; numbers already made keep working.

@@ -319,7 +319,7 @@ let addressCounter = 0;
  * Registers a phone with [oneTimeKeys] signed one-time keys and returns a
  * client that signs its requests the way RelayClient does.
  */
-export async function makePhone(relay, { listed = true, oneTimeKeys = 10, prekey = true } = {}) {
+export async function makePhone(relay, { listed = true, oneTimeKeys = 10, prekey = true, open = false } = {}) {
   const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
   const ed25519 = b64(await crypto.subtle.exportKey("raw", pair.publicKey));
   const sign = async (text) => b64(await crypto.subtle.sign({ name: "Ed25519" }, pair.privateKey, enc.encode(text)));
@@ -342,7 +342,8 @@ export async function makePhone(relay, { listed = true, oneTimeKeys = 10, prekey
   const sealingPrekey = prekey ? await signedPrekey() : undefined;
   const body = JSON.stringify({
     ts: Date.now(),
-    secret: ENROLL_SECRET,
+    // open: no secret and no invite, as on a relay whose operator opened registration.
+    ...(open ? {} : { secret: ENROLL_SECRET }),
     ed25519,
     curve25519,
     sealing,

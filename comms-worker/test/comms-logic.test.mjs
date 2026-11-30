@@ -18,6 +18,10 @@ import {
   isReportReason,
   MemoryBuckets,
   OPEN_REGISTRATION_DEFAULT_PER_DAY,
+  OPEN_ACCOUNT_DELIVERY_PER_HOUR,
+  OPEN_ACCOUNT_NEW_MS,
+  isNewOpenAccount,
+  newAccountAllowance,
   openRegistrationCap,
   OTK_CLAIM_WINDOW_MS,
   DELIVERY_TOKEN_TTL_MS,
@@ -149,6 +153,19 @@ test("ICE servers are read from either shape of the provider's answer", () => {
   assert.deepEqual(parseIceServers({ iceServers: [{ urls: ["stun:b", 7] }, { urls: [] }, null, "x"] }), [{ urls: ["stun:b"] }]);
   assert.deepEqual(parseIceServers(null), []);
   assert.deepEqual(parseIceServers({}), []);
+});
+
+test("a new open account is issued fewer delivery tokens, and only delivery tokens are capped", () => {
+  const now = Date.now();
+  assert.equal(isNewOpenAccount({}, now), false);
+  assert.equal(isNewOpenAccount({ openUntil: null }, now), false);
+  assert.equal(isNewOpenAccount({ openUntil: now + 1 }, now), true);
+  assert.equal(isNewOpenAccount({ openUntil: now }, now), false);
+  assert.deepEqual(newAccountAllowance({ perHour: 1000, burst: 1000 }, "delivery", true), { perHour: OPEN_ACCOUNT_DELIVERY_PER_HOUR, burst: OPEN_ACCOUNT_DELIVERY_PER_HOUR });
+  assert.deepEqual(newAccountAllowance({ perHour: 50, burst: 60 }, "delivery", true), { perHour: 50, burst: 60 });
+  assert.deepEqual(newAccountAllowance({ perHour: 1000, burst: 1000 }, "delivery", false), { perHour: 1000, burst: 1000 });
+  assert.deepEqual(newAccountAllowance({ perHour: 360, burst: 400 }, "traffic", true), { perHour: 360, burst: 400 });
+  assert.equal(OPEN_ACCOUNT_NEW_MS, 14 * 24 * 60 * 60 * 1000);
 });
 
 test("open registration is off unless the operator says on, and its daily cap is read strictly", () => {

@@ -519,6 +519,34 @@ export const OPEN_REGISTRATION_DEFAULT_PER_DAY = 50;
  * OPEN_REGISTRATION_PER_DAY, when set, a whole number from 1 to 100000;
  * anything else there keeps the default.
  */
+/**
+ * How long an account that registered openly (no invite, no enrollment
+ * secret) stays new. A scam or spam operation registers fresh numbers and
+ * uses them at once; a person who joins this way gets to know their contacts
+ * first. While new, the account makes no invites (each would be one more
+ * number outside the day's cap), starts with no ClairixCoin (nothing to farm)
+ * and is issued fewer delivery tokens ([newAccountAllowance]).
+ */
+export const OPEN_ACCOUNT_NEW_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Delivery tokens an hour, and the most saved up, for a new open account: room for a 5 MB video (171 envelopes), not for a flood. */
+export const OPEN_ACCOUNT_DELIVERY_PER_HOUR = 200;
+
+/** Whether an account that registered openly is still new at [now]. */
+export function isNewOpenAccount(profile: { openUntil?: number | null }, now: number): boolean {
+  return typeof profile.openUntil === "number" && now < profile.openUntil;
+}
+
+/**
+ * The token allowance for [kind] an account is issued, given [spec] (from
+ * [tokenAllowance]): a new open account's delivery tokens are capped at
+ * [OPEN_ACCOUNT_DELIVERY_PER_HOUR], never raised by it.
+ */
+export function newAccountAllowance(spec: { perHour: number; burst: number }, kind: TokenKind, newOpen: boolean): { perHour: number; burst: number } {
+  if (!newOpen || kind !== "delivery") return spec;
+  return { perHour: Math.min(spec.perHour, OPEN_ACCOUNT_DELIVERY_PER_HOUR), burst: Math.min(spec.burst, OPEN_ACCOUNT_DELIVERY_PER_HOUR) };
+}
+
 export function openRegistrationCap(env: { OPEN_REGISTRATION?: string; OPEN_REGISTRATION_PER_DAY?: string }): number | null {
   const mode = (env.OPEN_REGISTRATION ?? "").trim().toLowerCase();
   if (mode !== "on" && mode !== "true") return null;
