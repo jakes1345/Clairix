@@ -2,7 +2,6 @@ package app.clairix.nav
 
 import org.json.JSONException
 import org.json.JSONObject
-import java.security.MessageDigest
 
 /**
  * The server both maps draw their background tiles from: relays/tiles.json in
@@ -33,13 +32,17 @@ data class TileConfig(
         url.replace("{z}", z.toString()).replace("{x}", x.toString()).replace("{y}", y.toString())
 
     /**
-     * The name osmdroid files this server's tiles under. OpenStreetMap's keeps
-     * "Mapnik", the name its tiles have had in the cache since the first
-     * release; any other server gets a name of its own, so a switch never
-     * draws one server's tiles as another's.
+     * Whether [address] is one of this server's tiles: the tile address with whole numbers in
+     * place of {z}, {x} and {y}, and nothing else. The maps' HTTP client sends nothing that is
+     * not ([MapTiles]), so a style or the map library cannot reach any other address.
      */
-    val cacheName: String
-        get() = if (url == OSM_URL) "Mapnik" else "tiles-" + sha256Hex(url).take(16)
+    fun isTile(address: String): Boolean = tilePattern.matches(address)
+
+    private val tilePattern: Regex by lazy {
+        val parts = url.split("{z}", "{x}", "{y}").map(Regex::escape)
+        val digits = "[0-9]{1,8}"
+        Regex(parts.joinToString(digits))
+    }
 
     companion object {
         const val TYPE = "clairix-tile-source"
@@ -105,6 +108,14 @@ data class TileConfig(
         }
 
         /**
+         * How long, in seconds, the maps keep a tile the server answered with: the server's
+         * own lifetime ([maxAgeSec], none when it gave none) plus [extraSec]. Null for an
+         * answer that is not kept as given (a failure, or one the server says not to store).
+         */
+        fun cacheLifetimeSec(maxAgeSec: Int, noStore: Boolean, success: Boolean, extraSec: Long): Long? =
+            if (!success || noStore) null else maxOf(maxAgeSec, 0).toLong() + extraSec
+
+        /**
          * Whether a downloaded setting replaces [current]: its signature [sig]
          * must check against the asset key ([verify]), it must parse, and it
          * must be issued later, so nobody can hand a phone an old one back.
@@ -142,8 +153,5 @@ data class TileConfig(
             require('/' in rest) { "$field must have a path after the host" }
             return v
         }
-
-        private fun sha256Hex(s: String): String =
-            MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     }
 }
