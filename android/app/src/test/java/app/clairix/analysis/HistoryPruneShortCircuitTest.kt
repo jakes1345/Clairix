@@ -49,12 +49,11 @@ class HistoryPruneShortCircuitTest {
     }
 
     @Test
-    fun theTileCacheIsDeletedFromOnlyWhenItsOldestTileIsPastTheCutoff() {
-        // A tile's row keeps when it expires: fetched, plus the server's lifetime, plus a week.
-        val limit = cutoff + MapTiles.EXTRA_LIFETIME_MS
-        assertFalse(MapTiles.pruneDue(oldestExpires = null, cutoff = cutoff))
-        assertFalse(MapTiles.pruneDue(oldestExpires = limit, cutoff = cutoff))
-        assertFalse(MapTiles.pruneDue(oldestExpires = now + day, cutoff = cutoff))
-        assertTrue(MapTiles.pruneDue(oldestExpires = limit - 1, cutoff = cutoff))
+    fun theTileCacheIsWalkedOnlyWhenItsOldestTileWasFetchedBeforeTheCutoff() {
+        // Each cached tile's metadata file is written when the tile is fetched.
+        assertFalse(MapTiles.pruneDue(oldestFetched = null, cutoff = cutoff))
+        assertFalse(MapTiles.pruneDue(oldestFetched = cutoff, cutoff = cutoff))
+        assertFalse(MapTiles.pruneDue(oldestFetched = now - day, cutoff = cutoff))
+        assertTrue(MapTiles.pruneDue(oldestFetched = cutoff - 1, cutoff = cutoff))
     }
 }

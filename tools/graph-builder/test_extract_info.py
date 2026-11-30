@@ -97,3 +97,25 @@ def test_notes_need_only_the_standard_library():
     # The publishing job runs `notes` with the runner's own Python and installs nothing.
     probe = "import sys, extract_info; sys.exit(1 if 'osmium' in sys.modules else 0)"
     subprocess.run([sys.executable, "-c", probe], check=True, cwd=SCRIPT.parent)
+
+
+def test_notes_say_what_the_vector_map_was_built_with():
+    info = {"region": "north-america/us/rhode-island", "url": "u", "md5": MD5, "last_modified": "", "osm_timestamp": ""}
+    map_info = {"schema": "3.16.0", "min_zoom": 0, "max_zoom": 14, "bytes": 5692996, "planetiler": "0.10.2"}
+    sources = {"sources": [
+        {"name": "planetiler", "url": "https://p/planetiler.jar", "sha256": "1" * 64, "pinned": True, "last_modified": ""},
+        {"name": "natural_earth", "url": "https://n/ne.zip", "sha256": "2" * 64, "pinned": True, "last_modified": ""},
+        {"name": "water_polygons", "url": "https://w/water.zip", "sha256": "3" * 64, "pinned": False,
+         "last_modified": "Mon, 30 Nov 2026 02:01:23 GMT"},
+    ]}
+    text = extract_info.notes(info, "north-america-us-rhode-island", "1", "a" * 40, map_info, sources)
+    assert "map-north-america-us-rhode-island.pmtiles is the offline vector map" in text
+    assert "Planetiler 0.10.2" in text and "zoom 0 to 14" in text and "5692996 bytes" in text
+    assert f"https://n/ne.zip: SHA-256 {'2' * 64}, matched its pinned SHA-256" in text
+    assert "https://w/water.zip: SHA-256 " + "3" * 64 + ", rebuilt from OpenStreetMap daily" in text
+    assert "published Mon, 30 Nov 2026 02:01:23 GMT" in text
+    # The tool itself is named by its version, not listed as a data source.
+    assert "https://p/planetiler.jar" not in text
+    assert "(c) OpenMapTiles" in text
+    # Without --map the notes are what they were.
+    assert "pmtiles" not in extract_info.notes(info, "x", "1", "a" * 40)
