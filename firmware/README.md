@@ -93,6 +93,8 @@ is kept.
 
 ## What it does
 
+The full wire format, and what the app does with each frame, is in [docs/LORA-SWEEP.md](../docs/LORA-SWEEP.md).
+
 The phone talks to the module with Meshtastic data packets on **portnum 401** (Clairix bundles use
 400), sent to the radio's own node number. Every message starts with `version = 1` and a type;
 integers are little-endian.
