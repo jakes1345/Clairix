@@ -122,8 +122,7 @@ class AppLockDeviceTest {
     @Test
     fun aLockedAppShowsAccessibilityNothingButTheLockScreen() {
         val launch = context.packageManager.getLaunchIntentForPackage(pkg)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(launch)
-        assertTrue("app did not come up", ui.waitHas(By.pkg(pkg).depth(0), 20_000))
+        assertTrue("app did not come up", ui.launchApp(pkg) { context.startActivity(launch) })
         device.waitForIdle(3_000)
         val before = texts()
         assertTrue("the app showed no text to compare with", before.isNotEmpty())

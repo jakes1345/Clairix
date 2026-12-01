@@ -50,8 +50,7 @@ class SmokeTest {
         perms.forEach { runCatching { instr.uiAutomation.grantRuntimePermission(pkg, it) } }
         device.pressHome()
         val launch = target.packageManager.getLaunchIntentForPackage(pkg)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        target.startActivity(launch)
-        assertTrue("app did not come up", ui.waitHas(By.pkg(pkg).depth(0), 20_000))
+        assertTrue("app did not come up", ui.launchApp(pkg) { target.startActivity(launch) })
     }
 
     private fun shot(name: String) {
