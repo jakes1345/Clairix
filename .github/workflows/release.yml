@@ -873,6 +873,12 @@ jobs:
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: ${{ steps.tag.outputs.name }}
+          # The tag is made at the commit that was built and signed. Without this the
+          # action tags the default branch's newest commit, which for a release made from
+          # a branch is a different one (Beta 10: built at 8ac66d3, tagged at main's
+          # a32e198, which also held two features it was built without), and verify
+          # rebuilds the wrong source. Ignored when a pushed tag already exists.
+          target_commitish: ${{ github.sha }}
           name: Clairix ${{ steps.tag.outputs.name }}
           body_path: ${{ runner.temp }}/notes.md
           generate_release_notes: true
