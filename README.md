@@ -34,6 +34,7 @@ just as plainly, what it cannot do.
 | See your car's health | Connects to the car over Bluetooth OBD and shows live engine data and trip history |
 | Track aircraft nearby | Plug in an SDR stick and list nearby aircraft from their ADS-B broadcasts, with callsign, altitude, speed and heading (a list, not map markers) |
 | Listen to a scanner | The same stick scans the channels you add and plays them; transmissions are recorded only when you turn recording on, sealed on the phone like its other records. The stick runs on the phone's battery: below 15 % with no charger, drive mode stops it until the phone charges or is back at 20 % |
+| See what your tyres broadcast | The same stick, tuned to 315 MHz (433.92 MHz outside the Americas), lists the tyre-pressure sensors it hears, with each one's fixed ID, pressure and temperature. A car's four are heard every time it moves, and those IDs are what a roadside receiver can log as it passes, whatever the number plates. It decodes Toyota's Pacific sensors, the Ford format and TRW's in Hyundai and Kia cars, checked against the recordings rtl_433 is tested with; not the Schrader sensors in GM, Chrysler, Nissan and Subaru cars. What it hears stays in memory and goes when you stop listening |
 
 ---
 

@@ -37,9 +37,10 @@ import java.io.File
 /**
  * Drive mode: one RTL-SDR dongle plus an ELM327 OBD-II adapter.
  *
- * A single dongle can only be tuned to one place, so the SDR runs in one of two modes:
- * the voice scanner while at least one scanner channel is enabled, ADS-B on 1090 MHz
- * otherwise. Toggling the last channel on or off switches the mode live.
+ * A single dongle can only be tuned to one place, so the SDR runs in one of three modes:
+ * the tyre-sensor band while the owner is listening for tyre sensors, otherwise the voice
+ * scanner while at least one scanner channel is enabled, otherwise ADS-B on 1090 MHz.
+ * Each choice switches the mode live.
  *
  * What runs is decided by [DriveLink] from the owner's choices, the stick being plugged in
  * or pulled out (the USB attach and detach broadcasts, heard while drive mode is on) and
@@ -50,12 +51,24 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
 
     private val sdr = SdrUsbDriver(app)
     private val adsb = AdsbDecoder()
+    private val tyres = TyreSensorReceiver()
     private val scanner = ScannerMonitor(app, sdr)
     private val obd = ObdBluetoothManager(app)
     private val link = DriveLink()
 
     val sdrState: StateFlow<SdrState> = sdr.state
     val aircraft: StateFlow<Map<String, Aircraft>> = adsb.aircraft
+    val tyreSensors: StateFlow<List<TyreSensorReceiver.Sensor>> = tyres.sensors
+
+    private val _tyreBand = MutableStateFlow<TyreSensorReceiver.Band?>(null)
+    /** The band the stick listens on for tyre sensors, or null when it is not listening for them. */
+    val tyreBand: StateFlow<TyreSensorReceiver.Band?> = _tyreBand.asStateFlow()
+
+    /** Listens for tyre sensors on [band] in place of the scanner and aircraft, or stops with null and forgets what was heard. */
+    fun setTyreBand(band: TyreSensorReceiver.Band?) {
+        _tyreBand.value = band
+        if (band == null) tyres.clear()
+    }
     val obdData: StateFlow<ObdData> = obd.data
     val scannerChannels: StateFlow<List<ScannerChannel>> = scanner.channels
     val activeChannel: StateFlow<ScannerChannel?> = scanner.activeChannel
@@ -376,10 +389,12 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
         sdrJob = viewModelScope.launch {
             // The earlier run closes the dongle on its way out; let it finish before opening it again.
             previous?.join()
-            scanner.channels
-                .map { list -> list.any { it.active && SdrUsbDriver.isTunable(it.freqHz) } }
+            combine(
+                scanner.channels.map { list -> list.any { it.active && SdrUsbDriver.isTunable(it.freqHz) } },
+                _tyreBand
+            ) { scanMode, band -> scanMode to band }
                 .distinctUntilChanged()
-                .collectLatest { scanMode -> runSdr(scanMode) }
+                .collectLatest { (scanMode, band) -> runSdr(scanMode, band) }
         }
     }
 
@@ -391,6 +406,9 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
         // once, and even if the run had already ended on an open failure.
         scanner.stop()
         adsb.stop()
+        tyres.stop()
+        // What was heard is kept only while listening.
+        tyres.clear()
         sdr.close()
     }
 
@@ -456,9 +474,12 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
         noticeJob = null
     }
 
-    private suspend fun runSdr(scanMode: Boolean) {
+    private suspend fun runSdr(scanMode: Boolean, tyreBand: TyreSensorReceiver.Band?) {
         try {
-            if (scanMode) {
+            if (tyreBand != null) {
+                if (!sdr.open(tyreBand.hz, TyreSensorReceiver.SAMPLE_RATE)) return
+                tyres.start(sdr)
+            } else if (scanMode) {
                 val first = scanner.channels.value
                     .firstOrNull { it.active && SdrUsbDriver.isTunable(it.freqHz) } ?: return
                 if (!sdr.open(first.freqHz, FmDemodulator.INPUT_RATE)) return
@@ -472,6 +493,7 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
         } finally {
             scanner.stop()
             adsb.stop()
+            tyres.stop()
             // With no stream nothing ages the aircraft out; an old list must not stand as if live.
             adsb.clear()
             sdr.close()
