@@ -48,7 +48,7 @@ on:
       - 'comms-worker/**'
       - '.github/workflows/emulator.yml'
   push:
-    branches: [main]
+    branches: [main, 'release/v*']
     paths:
       - 'android/**'
       - 'comms-crypto/**'
@@ -88,7 +88,13 @@ jobs:
       # build refuses any other, so a release can be rebuilt with the same tools.
       - name: Install the pinned NDK, the API 36 platform and cargo-ndk
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" "platforms;android-36" > /dev/null
+          installed=""
+          for attempt in 1 2 3; do
+            if yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" "platforms;android-36" > /dev/null; then installed=1; break; fi
+            echo "::warning::sdkmanager did not finish installing the NDK ($attempt of 3); trying again"
+            sleep 15
+          done
+          [ -n "$installed" ] || { echo "::error::The pinned NDK and platform could not be installed after three tries"; exit 1; }
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           cargo install cargo-ndk --version 4.1.2 --locked
 
@@ -238,7 +244,15 @@ jobs:
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install emulator "$IMAGE" platform-tools > /dev/null
+          # A download cut short ("Premature EOF" while preparing the Android Emulator
+          # package, run 46693101344 on main) failed a whole run before any test ran.
+          installed=""
+          for attempt in 1 2 3; do
+            if "$SDKM" --install emulator "$IMAGE" platform-tools > /dev/null; then installed=1; break; fi
+            echo "::warning::sdkmanager did not finish installing the emulator ($attempt of 3); trying again"
+            sleep 15
+          done
+          [ -n "$installed" ] || { echo "::error::The emulator and its system image could not be installed after three tries"; exit 1; }
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n smoke -k "$IMAGE" -d pixel_6 --force
           # The image's default data partition and the emulator's overhead need
           # about 7.2 GB free, which a runner did not always have (API 34 on
