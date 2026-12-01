@@ -81,10 +81,22 @@ main = "src/index.ts"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Variables set in the Cloudflare dashboard (COIN and the rest above) stay as
+# they are on each deploy; the ones below are added to them.
+keep_vars = true
+
 # Off: invocation logs keep request URLs (which name the looked-up number) and
 # the caller's number header for days, outside the Worker's control.
 [observability]
 enabled = false
+
+# Open registration (docs/ABUSE.md): anyone can get a number with no invite,
+# up to 50 a UTC day for the whole relay and within the per-address limit. A
+# number made this way is new for two weeks: it cannot make invites, starts
+# with no ClairixCoin and is issued at most 200 delivery tokens an hour.
+[vars]
+OPEN_REGISTRATION = "on"
+OPEN_REGISTRATION_PER_DAY = "50"
 
 [[durable_objects.bindings]]
 name = "MAILBOX"

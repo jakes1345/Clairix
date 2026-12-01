@@ -1810,6 +1810,39 @@ test("open registration still meets the per-address limit every registration doe
   assert.equal((await registration(relay, { ip: "192.0.2.41" })).status, 201);
 });
 
+test("a number made by open registration is new for two weeks: no invites, fewer delivery tokens, no starting coin", async () => {
+  const relay = makeRelay({ OPEN_REGISTRATION: "on", COIN: "on", COIN_INITIAL_BALANCE: "10" });
+  const fresh = await makePhone(relay, { open: true });
+  const invited = await makePhone(relay);
+
+  // Each invite would be one more number outside the day's cap.
+  const refused = await fresh.signed("POST", "/v1/invites", {});
+  assert.equal(refused.status, 403);
+  assert.match(refused.json.error, /two weeks/);
+  assert.equal((await invited.signed("POST", "/v1/invites", {})).status, 201);
+
+  // Room for a 5 MB video (171 envelopes), not for a flood.
+  assert.equal((await fresh.tokens(100)).length, 100);
+  assert.equal((await fresh.tokens(100)).length, 100);
+  assert.equal((await fresh.signed("POST", "/v1/tokens", { count: 100 })).status, 429);
+  for (let i = 0; i < 3; i++) assert.equal((await invited.tokens(100)).length, 100);
+
+  // No free coin to farm by signing up again and again.
+  assert.equal((await fresh.signed("GET", "/v1/coin/balance")).json.balance, 0);
+  assert.equal((await invited.signed("GET", "/v1/coin/balance")).json.balance, 10);
+
+  // Nothing about it is shown to anyone else.
+  const me = await fresh.signed("GET", "/v1/me");
+  assert.equal(me.json.profile.openUntil, undefined);
+
+  // Two weeks on, it is like any other number.
+  advance(14 * 24 * 60 * 60_000 + 1);
+  assert.equal((await fresh.signed("POST", "/v1/invites", {})).status, 201);
+  let got = 0;
+  for (let i = 0; i < 10; i++) got += (await fresh.tokens(100)).length;
+  assert.equal(got, 1000);
+});
+
 test("the invite page is served with a CSP that names its own script and style and forbids framing", async () => {
   const { invitePage, invitePageCsp } = await import("../src/invite-page.ts");
   const res = await makeRelay().call("GET", "/i");

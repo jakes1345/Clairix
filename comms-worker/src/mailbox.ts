@@ -89,6 +89,12 @@ export interface Profile {
   /** Whether the number can be looked up. Unlisted numbers are reached by QR only. */
   listed: boolean;
   createdAt: number;
+  /**
+   * For an account that registered openly (no invite, no enrollment secret):
+   * until when it counts as new (comms-logic's isNewOpenAccount). Absent for
+   * every other account.
+   */
+  openUntil?: number | null;
   /** Whether this account's keys are recorded as its own (see Mailbox.claimKey); accounts from before that are claimed on their next request. */
   keysClaimed?: boolean;
 }

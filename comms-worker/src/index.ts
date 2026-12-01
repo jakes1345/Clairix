@@ -9,6 +9,9 @@ import {
   isReportReason,
   isTokenKind,
   openRegistrationCap,
+  OPEN_ACCOUNT_NEW_MS,
+  isNewOpenAccount,
+  newAccountAllowance,
   parseIceServers,
   PUSH_CHALLENGE_PREFIX,
   pushHostsOnly,
@@ -423,6 +426,10 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   if (path === "/v1/invites" && request.method === "POST") {
+    // Each invite is one more number outside the open-registration cap.
+    if (isNewOpenAccount(profile, Date.now())) {
+      throw new HttpError(403, "A number made without an invite can invite others once it is two weeks old");
+    }
     const allowed = await me.allowanceOk("invite", Mailbox.INVITE_PER_HOUR, Mailbox.INVITE_BURST);
     if (!allowed.ok) throw new HttpError(429, "Too many invites today; try again later", allowed.retryAfter);
     const code = randomInviteCode();
@@ -493,7 +500,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (!isTokenKind(body.kind)) throw new HttpError(400, "kind must be delivery, traffic or report");
       kind = body.kind;
     }
-    const spec = tokenAllowance(env, kind);
+    // A number that registered openly is issued fewer delivery tokens while new.
+    const spec = newAccountAllowance(tokenAllowance(env, kind), kind, isNewOpenAccount(profile, Date.now()));
     if (body.blinded !== undefined) {
       // Blind tokens (tokens.ts): the relay sees blinded elements only, and
       // keeps nothing about what it issued.
@@ -1344,7 +1352,10 @@ async function register(env: Env, request: Request, bodyText: string): Promise<R
     const mailbox = env.MAILBOX.get(env.MAILBOX.idFromName(number));
     const now = Date.now();
     // Dated to the day: enough for anything that asks how old an account is.
-    const profile: Profile = { number, ed25519, curve25519, sealing, signature, fallback, sealingPrekey, transportKey, listed, createdAt: dayFloor(now), keysClaimed: true };
+    const profile: Profile = {
+      number, ed25519, curve25519, sealing, signature, fallback, sealingPrekey, transportKey, listed, createdAt: dayFloor(now), keysClaimed: true,
+      ...(openBox ? { openUntil: now + OPEN_ACCOUNT_NEW_MS } : {}),
+    };
     if (await mailbox.claim(profile, oneTimeKeys)) {
       if (!(await claimKeys(env, profile, true))) {
         // One of the keys is already another account's. The number just taken
@@ -1356,7 +1367,8 @@ async function register(env: Env, request: Request, bodyText: string): Promise<R
       }
       // A new member of this relay's coin community starts with what the
       // operator set; nothing when they set nothing or the coin is off.
-      const initial = coinOn(env) ? parseInt(env.COIN_INITIAL_BALANCE ?? "0", 10) : 0;
+      // Not to a number made without an invite: free coin per sign-up is what a farm of them would take.
+      const initial = coinOn(env) && !openBox ? parseInt(env.COIN_INITIAL_BALANCE ?? "0", 10) : 0;
       if (Number.isInteger(initial) && initial > 0) await mailbox.setInitialBalance(initial);
       return json({ number, profile: publicProfile(profile), oneTimeKeys: oneTimeKeys.length }, 201);
     }
