@@ -104,8 +104,10 @@ What a suspension does not do:
   already holds, a hundred or so at most, over the four weeks they last.
   People it writes to can block it on their phones.
 - It stops a number, not a person. Someone suspended can come back with a new
-  number if someone on the relay invites them. A new number we are shown to be
-  the same person's is suspended on the same evidence.
+  number: from someone on the relay who invites them or, while the relay gives
+  numbers without an invite, on their own, with the limits under "Open
+  registration" below. A new number we are shown to be the same person's is
+  suspended on the same evidence.
 - It takes nothing back: messages already delivered stay on the phones that
   received them.
 - It does nothing on other relays.
