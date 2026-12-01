@@ -45,6 +45,19 @@
     <string name="drive_recordings_from_an_earlier_version_are_2">%1$s recordings from an earlier version are deleted from this phone. There is no undo.</string>
     <string name="drive_no_active_channel">No active channel</string>
     <string name="drive_no_channels_saved">No channels saved</string>
+    <string name="drive_tyre_sensors">Tyre sensors</string>
+    <string name="drive_tyre_sensors_explained">Most cars sold in the US since 2008 have a pressure sensor in each wheel that broadcasts its own fixed ID every minute or so while the car moves; the rest work out tyre pressure from wheel speed and broadcast nothing. Anyone with a receiver can log it, and it does not change when the number plates do. Listen while you drive, and the four heard every time are your car\'s.</string>
+    <string name="drive_tyre_listen_315">Listen on 315 MHz (the Americas, Japan, Korea)</string>
+    <string name="drive_tyre_listen_433">Listen on 433.92 MHz (Europe, most other places)</string>
+    <string name="drive_tyre_listening_on">Listening on %1$s. The stick does not track aircraft or scan channels meanwhile.</string>
+    <string name="drive_tyre_waiting_for_the_stick">Will listen on %1$s once drive mode is on and the stick is ready.</string>
+    <string name="drive_tyre_stop">Stop listening</string>
+    <string name="drive_tyre_none_yet">Nothing heard yet. Most sensors only send while the car is moving.</string>
+    <plurals name="drive_tyre_more">
+        <item quantity="one">%1$d more heard earlier</item>
+        <item quantity="other">%1$d more heard earlier</item>
+    </plurals>
+    <string name="drive_tyre_limits">Decoded: Toyota\'s Pacific sensors, the Ford format (also sent by Schrader\'s universal sensors while they are programmed) and TRW\'s in Hyundai and Kia cars. Not decoded: the Schrader sensors in GM, Chrysler, Nissan and Subaru cars, and other makes. What is heard stays in memory and is forgotten when you stop listening.</string>
     <string name="drive_aircraft">Aircraft</string>
     <string name="drive_no_aircraft_detected">No aircraft detected</string>
     <string name="drive_sdr_must_be_on_1090_mhz">SDR must be on 1090 MHz</string>

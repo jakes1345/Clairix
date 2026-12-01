@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -74,6 +75,8 @@ private const val COOLANT_COLD_C = 70
 private const val COOLANT_HOT_C = 100
 private const val KPH_TO_MPH = 0.621f
 
+/** Tyre sensors shown at once; heard in traffic, the list can run to dozens. */
+private const val TYRE_ROWS_SHOWN = 12
 private const val SECTION_NAVIGATE = 0
 private const val SECTION_RADIO = 1
 private const val SECTION_VEHICLE = 2
@@ -136,6 +139,8 @@ private fun DriveSensors(viewModel: DriveViewModel, showRadio: Boolean, showVehi
     val legacy by viewModel.legacyRecordings.collectAsStateWithLifecycle()
     val playing by viewModel.playing.collectAsStateWithLifecycle()
     val radioNoticeAcked by viewModel.radioNoticeAcked.collectAsStateWithLifecycle()
+    val tyreSensors by viewModel.tyreSensors.collectAsStateWithLifecycle()
+    val tyreBand by viewModel.tyreBand.collectAsStateWithLifecycle()
 
     // The gauges are read faster while they are on screen; see DriveViewModel.setScreenVisible.
     LifecycleResumeEffect(viewModel, showRadio) {
@@ -182,7 +187,10 @@ private fun DriveSensors(viewModel: DriveViewModel, showRadio: Boolean, showVehi
         onDeleteLegacy = viewModel::deleteLegacyRecording,
         onDeleteAllLegacy = viewModel::deleteLegacyRecordings,
         radioNoticeAcked = radioNoticeAcked,
-        onAckRadioNotice = viewModel::ackRadioNotice
+        onAckRadioNotice = viewModel::ackRadioNotice,
+        tyreSensors = tyreSensors,
+        tyreBand = tyreBand,
+        onSetTyreBand = viewModel::setTyreBand
     )
 }
 
@@ -224,10 +232,14 @@ internal fun DriveContent(
     onDeleteLegacy: (String) -> Unit = {},
     onDeleteAllLegacy: () -> Unit = {},
     radioNoticeAcked: Boolean = true,
-    onAckRadioNotice: () -> Unit = {}
+    onAckRadioNotice: () -> Unit = {},
+    tyreSensors: List<TyreSensorReceiver.Sensor> = emptyList(),
+    tyreBand: TyreSensorReceiver.Band? = null,
+    onSetTyreBand: (TyreSensorReceiver.Band?) -> Unit = {}
 ) {
     var scannerExpanded by remember { mutableStateOf(true) }
     var adsbExpanded by remember { mutableStateOf(true) }
+    var tyresExpanded by remember { mutableStateOf(false) }
     var obdExpanded by remember { mutableStateOf(true) }
     var showAddDialog by remember { mutableStateOf(false) }
     // The first drive mode, or the first channel, waits for the radio notice to be read.
@@ -285,6 +297,14 @@ internal fun DriveContent(
                     expanded = adsbExpanded,
                     onToggle = { adsbExpanded = !adsbExpanded },
                     aircraft = aircraft.values.toList()
+                )
+                if (showRadio) TyreSensorsCard(
+                    expanded = tyresExpanded,
+                    onToggle = { tyresExpanded = !tyresExpanded },
+                    sensors = tyreSensors,
+                    band = tyreBand,
+                    running = driveModeActive && sdrState is SdrState.Ready,
+                    onSetBand = { band -> if (band == null) onSetTyreBand(null) else afterRadioNotice { onSetTyreBand(band) } }
                 )
                 if (showVehicle) ObdCard(
                     expanded = obdExpanded,
@@ -1039,6 +1059,135 @@ private fun AdsbCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * Factory tyre-pressure sensors heard by the stick ([TyreSensorReceiver]): what they are, a
+ * button per band, and every sensor heard while listening, most recent first.
+ */
+@Composable
+private fun TyreSensorsCard(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    sensors: List<TyreSensorReceiver.Sensor>,
+    band: TyreSensorReceiver.Band?,
+    running: Boolean,
+    onSetBand: (TyreSensorReceiver.Band?) -> Unit
+) {
+    ClairixCard(contentPadding = PaddingValues(0.dp), spacing = 0.dp) {
+        CardHeader(title = stringResource(R.string.drive_tyre_sensors), expanded = expanded, onToggle = onToggle) {
+            if (band != null) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 10.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        style = MaterialTheme.typography.titleSmall,
+                        text = sensors.size.toString(),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    style = MaterialTheme.typography.bodyMedium,
+                    text = stringResource(R.string.drive_tyre_sensors_explained),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (band == null) {
+                    for (b in TyreSensorReceiver.Band.entries) {
+                        SecondaryButton(
+                            stringResource(
+                                if (b == TyreSensorReceiver.Band.MHZ_315) R.string.drive_tyre_listen_315 else R.string.drive_tyre_listen_433
+                            ),
+                            onClick = { onSetBand(b) },
+                            tone = Tone.Accent,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    Text(
+                        style = MaterialTheme.typography.bodyMedium,
+                        text = if (running) stringResource(R.string.drive_tyre_listening_on, band.label)
+                        else stringResource(R.string.drive_tyre_waiting_for_the_stick, band.label),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    SecondaryButton(
+                        stringResource(R.string.drive_tyre_stop),
+                        onClick = { onSetBand(null) },
+                        tone = Tone.Danger,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (sensors.isEmpty()) {
+                        Text(
+                            style = MaterialTheme.typography.bodyMedium,
+                            text = stringResource(R.string.drive_tyre_none_yet),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        val now = System.currentTimeMillis()
+                        Column {
+                            for (sensor in sensors.take(TYRE_ROWS_SHOWN)) {
+                                TyreSensorRow(sensor, now)
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                        }
+                        if (sensors.size > TYRE_ROWS_SHOWN) {
+                            Text(
+                                style = MaterialTheme.typography.bodySmall,
+                                text = pluralStringResource(R.plurals.drive_tyre_more, sensors.size - TYRE_ROWS_SHOWN, sensors.size - TYRE_ROWS_SHOWN),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                Text(
+                    style = MaterialTheme.typography.bodySmall,
+                    text = stringResource(R.string.drive_tyre_limits),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TyreSensorRow(sensor: TyreSensorReceiver.Sensor, now: Long) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                style = MaterialTheme.typography.titleSmall,
+                text = sensor.id,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                style = MaterialTheme.typography.bodyMedium,
+                text = TyreSensorText.reading(sensor),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Text(
+            style = MaterialTheme.typography.bodySmall,
+            text = TyreSensorText.heard(sensor, now),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
