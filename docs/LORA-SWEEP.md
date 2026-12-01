@@ -162,8 +162,9 @@ with you, and the card says so.
 ### Tier
 
 Tracker features are in the suite build only: the card is shown when
-`BuildConfig.FULL_ACCESS` is set and a radio is paired. The comms build keeps its
-LoRa mesh and shows no sweep.
+`BuildConfig.FULL_ACCESS` is set and a radio is paired. The comms build has
+neither: it declares no Bluetooth permissions and has no offline mesh page, so
+no LoRa mesh either.
 
 ### What only a real radio can show
 

@@ -36,7 +36,7 @@ on:
       tag:
         description: 'Release tag (e.g. v3.0.0-beta.1)'
         required: true
-        default: 'v3.0.0-beta.9'
+        default: 'v3.0.0-beta.10'
       allow_throwaway_key:
         description: 'Build without ANDROID_KEYSTORE_BASE64, signing with a throwaway key. The files are kept as a workflow artifact only; no GitHub release is published.'
         type: boolean
@@ -467,7 +467,44 @@ jobs:
               echo "version if you rely on Clairix every day and don't want surprises."
               echo
             fi
-            echo "### What's new in Beta 9: a stalkerware check that weighs more, and a safer way to act on it"
+            echo "### What's new in Beta 10: maps without the internet, messages over LoRa, and the attack tools people carry"
+            echo
+            echo "- **Offline maps for every US state.** In Drive, each state you have installed now"
+            echo "  offers an **Offline map** download: a signed vector map of the whole state, from"
+            echo "  7 MB for DC to about 740 MB for California. Once one is on the phone, the Map tab,"
+            echo "  a place's map and Drive draw from it with no tile server and no internet; routing"
+            echo "  and road-name search were already offline (an address search still goes online). The dialog shows the exact size and warns on"
+            echo "  mobile data, updates are checked weekly on Wi-Fi only, and the maps are rebuilt"
+            echo "  from OpenStreetMap every day. Maps are now drawn by MapLibre instead of osmdroid,"
+            echo "  which makes the universal APK about 33 MB bigger (about 13 MB on a typical phone)."
+            echo "- **Messages over a LoRa radio.** Pair a Meshtastic radio with the offline mesh and"
+            echo "  it also carries messages, SOS included, over LoRa: kilometres between phones that"
+            echo "  never meet, with stock Meshtastic firmware. Airtime is rationed, as the law asks"
+            echo "  in some places, and each message still goes end-to-end encrypted."
+            echo "- **Attack tools.** The scanner now reports a Flipper Zero with its Bluetooth on (or"
+            echo "  posing as a keyboard), a flood of fake pairing pop-ups (Apple, Fast Pair, Swift"
+            echo "  Pair, Samsung), and the Wi-Fi network an O.MG cable makes by default. Settings →"
+            echo "  Scanning → **Alert on attack tools** turns the notifications off. Not hearing one"
+            echo "  proves nothing: a renamed or radio-silent tool is invisible to a phone."
+            echo "- **Tire pressure sensors.** Bluetooth valve-cap tire sensors are recognised and"
+            echo "  shown with their ID, wheel, pressure and temperature. One whose ID keeps turning"
+            echo "  up across drives and places is flagged, and one button marks your own car's set"
+            echo "  as yours. (Most factory sensors use 315/433 MHz, which a phone cannot hear.)"
+            echo "- **LoRaWAN tracker sweep (experimental).** A radio running the Clairix firmware"
+            echo "  (\`firmware/\` in the repository: Heltec V3 and V4, RAK4631, T-Beam) can pause the"
+            echo "  mesh and listen for LoRaWAN trackers; one heard at strength in places a kilometre"
+            echo "  apart while you moved is reported as a possible tracker. Stock Meshtastic cannot"
+            echo "  do this, and it has not yet been tried against a real tracker. (Not in Clairix Comms.)"
+            echo "- **Fix:** a photo send no longer fails when the screen turns off and straight back on."
+            echo "- **Relay operators:** run this release's relay. It can give new numbers without an"
+            echo "  invite (\`OPEN_REGISTRATION\`, up to \`OPEN_REGISTRATION_PER_DAY\` a day); a number"
+            echo "  made that way cannot invite anyone, starts with no ClairixCoin and has fewer"
+            echo "  delivery tokens for its first two weeks. The \`wrangler.toml\` in the repository"
+            echo "  turns it on at 50 a day: set \`OPEN_REGISTRATION\` to anything else to stay"
+            echo "  invite-only. Federation lookups are also limited per registrable domain, so many"
+            echo "  subdomains of one domain can no longer walk a relay's numbers."
+            echo
+            echo "### What was new in Beta 9: a stalkerware check that weighs more, and a safer way to act on it"
             echo
             echo "- **The stalkerware scan weighs more of what an app can do.** It tells permissions"
             echo "  Android granted from ones an app only asked for, counts a battery-optimisation"

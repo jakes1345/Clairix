@@ -533,6 +533,15 @@ export const OPEN_ACCOUNT_NEW_MS = 14 * 24 * 60 * 60 * 1000;
 export const OPEN_ACCOUNT_DELIVERY_PER_HOUR = 200;
 
 /** Whether an account that registered openly is still new at [now]. */
+/**
+ * When a number made at [nowMs] without an invite stops being new: fourteen days on,
+ * rounded up to the next UTC midnight. Kept to the day like createdAt, so it gives away
+ * no more than the day the number was made, and never ends the two weeks early.
+ */
+export function openAccountUntil(nowMs: number): number {
+  return Math.ceil((nowMs + OPEN_ACCOUNT_NEW_MS) / DAY_MS) * DAY_MS;
+}
+
 export function isNewOpenAccount(profile: { openUntil?: number | null }, now: number): boolean {
   return typeof profile.openUntil === "number" && now < profile.openUntil;
 }

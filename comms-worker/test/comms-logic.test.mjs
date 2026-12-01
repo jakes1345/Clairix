@@ -20,6 +20,7 @@ import {
   OPEN_REGISTRATION_DEFAULT_PER_DAY,
   OPEN_ACCOUNT_DELIVERY_PER_HOUR,
   OPEN_ACCOUNT_NEW_MS,
+  openAccountUntil,
   isNewOpenAccount,
   newAccountAllowance,
   openRegistrationCap,
@@ -237,4 +238,17 @@ test("report reasons are the app's words, and reports are summed up by the numbe
     { number: "111222333", relay: null, reports: 1, reasons: { spam: 1 }, envelopes: [], firstDay: 12, lastDay: 12 },
   ]);
   assert.deepEqual(summariseReports([]), []);
+});
+
+test("a new number's two weeks end at a UTC midnight, never before fourteen full days", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const midnight = Date.UTC(2026, 11, 1);
+  for (const made of [midnight, midnight + 1, midnight + day / 2, midnight + day - 1]) {
+    const until = openAccountUntil(made);
+    assert.equal(until % day, 0);
+    assert.ok(until - made >= OPEN_ACCOUNT_NEW_MS);
+    assert.ok(until - made < OPEN_ACCOUNT_NEW_MS + day);
+    assert.equal(isNewOpenAccount({ openUntil: until }, made + OPEN_ACCOUNT_NEW_MS - 1), true);
+  }
+  assert.equal(openAccountUntil(midnight), midnight + OPEN_ACCOUNT_NEW_MS);
 });

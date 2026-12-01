@@ -1,0 +1,7 @@
+3.0.0 Beta 10
+- Offline maps: download a US state's map and maps there draw with no internet.
+- Messages can travel over a paired Meshtastic LoRa radio, for kilometres off-grid.
+- Spots a Flipper Zero, floods of fake pairing requests and an O.MG cable's Wi-Fi.
+- Recognises Bluetooth tire pressure sensors and flags one that follows you.
+- LoRaWAN tracker sweep for radios running the Clairix firmware (experimental).
+- A photo send no longer fails when the screen turns off and on.
