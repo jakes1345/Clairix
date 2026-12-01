@@ -402,7 +402,7 @@
     <string name="comms_report">Report</string>
     <string name="comms_nothing_they_send_reaches_this_phone">Nothing they send reaches this phone, and they are not told. This conversation is kept as a record; nothing new is added to it.</string>
     <string name="comms_you_blocked_this_number">You blocked this number</string>
-    <string name="comms_they_may_have_reinstalled_clairix_or">They may have reinstalled Clairix, or someone may be in between. Scan their code or compare safety numbers before you carry on.</string>
+    <string name="comms_they_may_have_reinstalled_clairix_or">Keys change when someone sets Clairix up again: a reinstall, a wipe, or a new phone without their recovery file. They also change when someone has put themselves in between. Check with them outside Clairix before you carry on: scan their code, or compare safety numbers in person or on an ordinary call where you know their voice. A message from the new keys saying all is well proves nothing.</string>
     <string name="comms_this_contacts_keys_changed">This contact\'s keys changed</string>
     <string name="comms_review_held_messages">Review held messages</string>
     <string name="comms_held_from_their_new_keys">%1$s held from their new keys</string>
@@ -687,7 +687,7 @@
     <string name="comms_unlock_to_answer_who_is_calling">Unlock to answer. Who is calling shows once the phone is unlocked: until then nothing on it can be read.</string>
     <string name="comms_answer">Answer</string>
     <!-- CommsScreen.kt -->
-    <string name="comms_if_they_reinstalled_clairix_compare_safety">%1$sIf they reinstalled Clairix, compare safety numbers or scan their code. If someone is in between, the held items are theirs.</string>
+    <string name="comms_if_they_reinstalled_clairix_compare_safety">%1$sIf they set Clairix up again (a reinstall, a wipe, or a new phone without their recovery file), compare safety numbers outside Clairix or scan their code. If someone is in between, the held items are theirs, and so is any message from the new keys saying all is well.</string>
     <string name="comms_your_keys_contacts_and_conversations_stay">%1$sYour keys, contacts and conversations stay, and every contact\'s phone is sent your new number and switches over. Your ClairixCoin balance stays on %2$s. For 30 days Clairix also collects what is still sent to your current number there, whenever that relay can be reached.</string>
     <!-- CommsScreen.kt -->
     <string name="comms_verify">Verify</string>
@@ -1682,6 +1682,27 @@
     <string name="safety_enable">Enable</string>
     <string name="safety_remove_the_duress_phrase">Remove the duress phrase?</string>
     <string name="safety_typing_the_phrase_into_a_conversation">Typing the phrase into a conversation will no longer send an SOS.</string>
+    <!-- FaradayTestPage.kt -->
+    <string name="faraday_title">Test a Faraday bag</string>
+    <string name="faraday_intro">A Faraday bag is meant to stop every signal reaching the phone, and the phone\'s own from leaving it. Many sold as one do not. This test uses the phone itself: it listens before the bag and inside it, and says what still got through.</string>
+    <string name="faraday_how_title">How it goes</string>
+    <string name="faraday_how">Stand where you will use the bag, with Wi-Fi, Bluetooth and Location on, and a Bluetooth device you own, such as earbuds or a watch, beside you. Press Start and keep the phone out for 20 seconds. When it buzzes, put it in the bag and seal it within 15 seconds. Leave it 45 seconds, until it buzzes long, then take it out. The screen stays on while it runs.</string>
+    <string name="faraday_start">Start the test</string>
+    <string name="faraday_again">Test again</string>
+    <string name="faraday_step_baseline">Listening outside the bag · %1$ds</string>
+    <string name="faraday_step_seal">Put the phone in the bag and seal it · %1$ds</string>
+    <string name="faraday_step_sealed">Listening inside the bag · %1$ds</string>
+    <string name="faraday_step_done">Done</string>
+    <!-- BorderChecklistPage.kt -->
+    <string name="safety_before_a_border">Before a border</string>
+    <string name="safety_border_intro">For a border or a checkpoint where the phone may be taken out of your hands, searched, or unlocked in front of someone. The rows with a status are read from this phone now. The others are things only you can do.</string>
+    <string name="safety_border_nothing_kept_title">Nothing here is recorded</string>
+    <string name="safety_border_nothing_kept">Clairix keeps no note that you opened this page or what it showed. A list of ticks would tell whoever inspects the phone that you prepared for it.</string>
+    <string name="safety_border_all_set">Nothing left to set</string>
+    <plurals name="safety_border_to_set">
+        <item quantity="one">%1$d to set</item>
+        <item quantity="other">%1$d to set</item>
+    </plurals>
     <string name="safety_duress_phrase">Duress phrase</string>
     <string name="safety_duress_phrase_is_set">Duress phrase is set</string>
     <string name="safety_no_duress_phrase">No duress phrase</string>

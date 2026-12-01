@@ -1591,6 +1591,8 @@ class ScanService : LifecycleService() {
         synchronized(nearestCameraCache) { nearestCameraCache.clear() }
         GnssMonitor.clear()
         runCatching { app.clairix.analysis.CellularExposure.clear(this) }
+        // Phone check's location row: which apps the owner said they had looked at.
+        runCatching { app.clairix.analysis.LocationAccess.clear(this) }
         runCatching { StalkwareWatch.clear(this) }
         // Phone check → Accounts: which "who else can see this phone" rows were ticked.
         runCatching { app.clairix.analysis.AccountChecklist.clear(this) }
