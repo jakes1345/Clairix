@@ -9,7 +9,7 @@ import {
   isReportReason,
   isTokenKind,
   openRegistrationCap,
-  OPEN_ACCOUNT_NEW_MS,
+  openAccountUntil,
   isNewOpenAccount,
   newAccountAllowance,
   parseIceServers,
@@ -1354,8 +1354,7 @@ async function register(env: Env, request: Request, bodyText: string): Promise<R
     // Dated to the day: enough for anything that asks how old an account is.
     const profile: Profile = {
       number, ed25519, curve25519, sealing, signature, fallback, sealingPrekey, transportKey, listed, createdAt: dayFloor(now), keysClaimed: true,
-      // Counted from that same day, so the end of the two weeks gives away no more than createdAt does.
-      ...(openBox ? { openUntil: dayFloor(now) + OPEN_ACCOUNT_NEW_MS } : {}),
+      ...(openBox ? { openUntil: openAccountUntil(now) } : {}),
     };
     if (await mailbox.claim(profile, oneTimeKeys)) {
       if (!(await claimKeys(env, profile, true))) {

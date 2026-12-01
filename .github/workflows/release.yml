@@ -473,7 +473,7 @@ jobs:
             echo "  offers an **Offline map** download: a signed vector map of the whole state, from"
             echo "  7 MB for DC to about 740 MB for California. Once one is on the phone, the Map tab,"
             echo "  a place's map and Drive draw from it with no tile server and no internet; routing"
-            echo "  and search were already offline. The dialog shows the exact size and warns on"
+            echo "  and road-name search were already offline (an address search still goes online). The dialog shows the exact size and warns on"
             echo "  mobile data, updates are checked weekly on Wi-Fi only, and the maps are rebuilt"
             echo "  from OpenStreetMap every day. Maps are now drawn by MapLibre instead of osmdroid,"
             echo "  which makes the universal APK about 33 MB bigger (about 13 MB on a typical phone)."

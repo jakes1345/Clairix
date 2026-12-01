@@ -1835,8 +1835,11 @@ test("a number made by open registration is new for two weeks: no invites, fewer
   const me = await fresh.signed("GET", "/v1/me");
   assert.equal(me.json.profile.openUntil, undefined);
 
-  // Two weeks on, it is like any other number.
-  advance(14 * 24 * 60 * 60_000 + 1);
+  // Not a moment before fourteen full days: the end is kept to the day, rounded up.
+  advance(14 * 24 * 60 * 60_000 - 1);
+  assert.equal((await fresh.signed("POST", "/v1/invites", {})).status, 403);
+  // By the midnight after, it is like any other number.
+  advance(24 * 60 * 60_000 + 1);
   assert.equal((await fresh.signed("POST", "/v1/invites", {})).status, 201);
   let got = 0;
   for (let i = 0; i < 10; i++) got += (await fresh.tokens(100)).length;
