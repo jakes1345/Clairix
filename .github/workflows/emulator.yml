@@ -418,43 +418,77 @@ jobs:
 
       - name: Run the end-to-end tests against the two relays
         working-directory: android
-        timeout-minutes: 20
+        timeout-minutes: 40
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
-          "$ADB" reverse tcp:8787 tcp:8787
-          "$ADB" reverse tcp:8788 tcp:8788
-          "$ADB" logcat -c
-          # The SOS test (k_) needs relay A to go away mid-test and come back,
-          # which only this runner can do. When the test logs that it is ready,
-          # the adb reverse port is removed, so every connection from the phone
-          # to relay A is refused, as when the relay is down; it is restored
-          # when the test logs that it is done, or after two minutes whatever
-          # happens, and once more after the run.
-          (
-            for i in $(seq 1 1100); do
-              if "$ADB" logcat -d -s EndToEndTest:I | grep -q CLAIRIX_E2E_RELAY_A_DOWN; then
-                "$ADB" reverse --remove tcp:8787 || true
-                echo "relay A taken away after about $i s"
-                for j in $(seq 1 120); do
-                  "$ADB" logcat -d -s EndToEndTest:I | grep -q CLAIRIX_E2E_RELAY_A_UP && break
-                  sleep 1
-                done
-                "$ADB" reverse tcp:8787 tcp:8787 || true
-                echo "relay A back after about $j s"
-                break
-              fi
-              sleep 1
+          # One run of the twelve tests, written to ../e2e-run.txt.
+          run_e2e() {
+            "$ADB" reverse tcp:8787 tcp:8787
+            "$ADB" reverse tcp:8788 tcp:8788
+            "$ADB" logcat -c
+            # The SOS test (k_) needs relay A to go away mid-test and come back,
+            # which only this runner can do. When the test logs that it is ready,
+            # the adb reverse port is removed, so every connection from the phone
+            # to relay A is refused, as when the relay is down; it is restored
+            # when the test logs that it is done, or after two minutes whatever
+            # happens, and once more after the run.
+            (
+              for i in $(seq 1 1100); do
+                if "$ADB" logcat -d -s EndToEndTest:I | grep -q CLAIRIX_E2E_RELAY_A_DOWN; then
+                  "$ADB" reverse --remove tcp:8787 || true
+                  echo "relay A taken away after about $i s"
+                  for j in $(seq 1 120); do
+                    "$ADB" logcat -d -s EndToEndTest:I | grep -q CLAIRIX_E2E_RELAY_A_UP && break
+                    sleep 1
+                  done
+                  "$ADB" reverse tcp:8787 tcp:8787 || true
+                  echo "relay A back after about $j s"
+                  break
+                fi
+                sleep 1
+              done
+            ) > ../relay-toggle.log 2>&1 &
+            TOGGLE=$!
+            set +e
+            timeout 1100 "$ADB" shell am instrument -w -r \
+              -e class app.clairix.comms.EndToEndTest \
+              -e relayA http://127.0.0.1:8787 -e relayB http://127.0.0.1:8788 \
+              -e secret e2e-enrollment-secret-0123456789 -e relayToggle true \
+              app.clairix.test/androidx.test.runner.AndroidJUnitRunner | tee ../e2e-run.txt
+            set -e
+            kill "$TOGGLE" 2>/dev/null || true
+            cat ../e2e-run.txt >> ../e2e.txt
+          }
+          : > ../e2e.txt
+          # A run that ends with no verdict from the runner at all (neither
+          # "OK (" nor "FAILURES!!!") and no crash of Clairix in the log lost
+          # the emulator, not the app: on API 35 adb answered "device offline"
+          # during k_ with the ten tests before it passing (run 46570837879).
+          # The device is waited for as after boot and the run is done once
+          # more; it starts clean, as start() unpairs and registers again. A
+          # run the tests themselves fail, or one that crashes the app, is not
+          # repeated.
+          for attempt in 1 2; do
+            run_e2e
+            if grep -Eq "^(OK \(|FAILURES!!!)" ../e2e-run.txt; then break; fi
+            "$ADB" logcat -d > ../logcat-e2e.txt 2>/dev/null || : > ../logcat-e2e.txt
+            if grep -A1 "FATAL EXCEPTION" ../logcat-e2e.txt | grep -q "Process: app.clairix"; then break; fi
+            if [ "$attempt" -ge 2 ]; then
+              echo "::error::The end-to-end run ended with no result twice; the emulator was lost, see e2e.txt"
+              exit 1
+            fi
+            echo "::warning::The end-to-end run ended with no result; waiting for the emulator and running it again"
+            timeout 300 "$ADB" wait-for-device || { echo "::error::The emulator did not come back after the end-to-end run"; exit 1; }
+            booted=""
+            for _ in $(seq 1 60); do
+              if [ "$(timeout 10 "$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] \
+                 && timeout 10 "$ADB" shell pm path app.clairix 2>/dev/null | grep -q '^package:'; then booted=1; break; fi
+              sleep 2
             done
-          ) > ../relay-toggle.log 2>&1 &
-          TOGGLE=$!
-          set +e
-          timeout 1100 "$ADB" shell am instrument -w -r \
-            -e class app.clairix.comms.EndToEndTest \
-            -e relayA http://127.0.0.1:8787 -e relayB http://127.0.0.1:8788 \
-            -e secret e2e-enrollment-secret-0123456789 -e relayToggle true \
-            app.clairix.test/androidx.test.runner.AndroidJUnitRunner | tee ../e2e.txt
-          set -e
-          kill "$TOGGLE" 2>/dev/null || true
+            [ -n "$booted" ] || { echo "::error::The emulator did not answer again after the end-to-end run"; exit 1; }
+            "$ADB" shell input keyevent KEYCODE_WAKEUP
+            "$ADB" shell input keyevent 82
+          done
           # Whatever the watcher got to, relay A is reachable for the steps after this one.
           "$ADB" reverse tcp:8787 tcp:8787
           "$ADB" logcat -d > ../logcat-e2e.txt
