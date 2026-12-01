@@ -109,8 +109,11 @@ jobs have passed on the commit being released:
   workflow are the same as on the release commit, and waits for such a run that
   is still going ([`wait_for_runs.py`](../.github/scripts/wait_for_runs.py)).
   A tag pushed right after its commit reached main waits for the run that push
-  started. When there is none (the last change was to `relays/` alone, say,
-  which the emulator workflow does not watch), the job fails and says so:
+  started. A push to a `release/v*` branch starts one of its own on that exact
+  commit (`emulator.yml` also watches those branches), so a release made from
+  such a branch needs no run started by hand. When there is none (the last
+  change was to `relays/` alone, say, which the emulator workflow does not
+  watch), the job fails and says so:
   start Emulator smoke test by hand on the release's ref, then re-run the
   release's failed jobs once it has passed.
 - `sbom` makes the two CycloneDX bills of materials attached to every release.
