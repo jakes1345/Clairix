@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
@@ -154,6 +155,8 @@ internal enum class CommsAction(val title: String) {
     GET_HELP("Get help"),
     FAKE_CALL("Fake call"),
     DURESS("Duress phrase"),
+    BORDER("Before a border"),
+    FARADAY("Test a Faraday bag"),
     MESH("Offline mesh"),
     WIPE("Wipe Clairix");
 
@@ -162,19 +165,22 @@ internal enum class CommsAction(val title: String) {
             GET_HELP -> Icons.Filled.Call
             FAKE_CALL -> ClairixIcons.PhoneInTalk
             DURESS -> ClairixIcons.Shield
+            BORDER -> Icons.Filled.Lock
+            FARADAY -> ClairixIcons.Radio
             MESH -> ClairixIcons.Bluetooth
             WIPE -> ClairixIcons.Remove
         }
 }
 
 /**
- * The Comms menu of an edition. Get help, Fake call, Duress phrase and Wipe
- * Clairix are in both: the comms-only build is the one a helper hands a
- * survivor. The offline mesh is the full app's alone: its Bluetooth service and
- * permissions are declared only in src/suite.
+ * The Comms menu of an edition. Get help, Fake call, Duress phrase, Before a
+ * border and Wipe Clairix are in both: the comms-only build is the one a helper
+ * hands a survivor. The offline mesh and the Faraday bag test are the full app's alone:
+ * the mesh's Bluetooth service and permissions, and the Bluetooth scan and location access
+ * the bag test reads with, are declared only in src/suite.
  */
 internal fun commsActionsFor(fullAccess: Boolean): List<CommsAction> =
-    if (fullAccess) CommsAction.entries else CommsAction.entries.filter { it != CommsAction.MESH }
+    if (fullAccess) CommsAction.entries else CommsAction.entries.filter { it != CommsAction.MESH && it != CommsAction.FARADAY }
 
 /** The Activity tab's sub-tabs, in order. */
 internal val ACTIVITY_SUB_TABS = listOf("Timeline", "Patterns", "Unlocks")

@@ -154,6 +154,19 @@ Read this part twice.
   certificate, a proxy, USB debugging, a microphone or camera in use, a
   screen recording) and tell you. It cannot stop or remove an implant below
   it, and it does not claim to remove viruses.
+- **A GPS tracker that reports over the mobile network or a satellite.**
+  The tracker scan hears devices that use Bluetooth: AirTags, Tiles,
+  SmartTags and the like, and any other device that keeps moving with you.
+  A GPS tracker with its own SIM card, the kind hidden in a car or wired to
+  its battery, sends its position over the mobile network and may send
+  nothing a phone can hear; one that reports by satellite or by a LoRaWAN
+  network is silent to Bluetooth too (Clairix's LoRa sweep, still
+  experimental and shown only once a Clairix radio is paired, can hear some
+  of the last kind). "Nothing following" says no Bluetooth device
+  has moved with you, not that the car is clean. If you suspect one, search
+  the car: the OBD-II port under the dashboard, under the seats and the dash,
+  the wheel arches, the bumpers and the boot. Handheld "bug detectors" react
+  to many things besides trackers.
 - **A phone seized while unlocked**, or taken from your hand with Clairix
   open. Whatever the app can show you, the person holding it can see, except
   that with a passcode set, Patterns, Unlocks, the tracker map and the
@@ -367,6 +380,26 @@ maintainer on the live service, not in this repository.
   it is you. Once you are in, it tells you when a wrong passcode was entered
   while you were away. The passcode is never stored;
   only a verifier made with a hardware key is.
+- **Before a border.** In the Comms menu, in both editions: a checklist for
+  a border or checkpoint where the phone may be taken or unlocked in front
+  of someone. It reads how this phone is set (Clairix's passcode, duress
+  code, wrong passcode limit and biometric unlock, the recovery file's date,
+  discreet mode, the phone's own screen lock and the unlock ledger) and says
+  what only you can do: find out what you can be asked for where you are
+  going, decide what crosses with you, and switch the phone off before you
+  reach the checkpoint, so its storage keys are out of memory and a finger
+  or face cannot open it. It gives no legal advice, and keeps no record that
+  it was opened.
+- **Test a Faraday bag.** In the Comms menu of Clairix Full: the phone
+  listens for 20 seconds, you seal it in the bag when it buzzes, and it
+  listens for 45 more inside. It then says, for the mobile network, Wi-Fi,
+  Bluetooth and satellites, whether the bag blocked what it heard outside,
+  only weakened it (by 20 dB or more) or let it through, and marks a radio
+  that heard nothing outside as not tested rather than blocked. The light
+  sensor says whether the bag was really closed. It tests that bag, at that
+  spot, against the transmitters around you then: next to a tower, real or
+  fake, signals are far stronger. NFC and ultra-wideband are not tested, and
+  nothing about the test is kept.
 - **Get help.** In Settings and the Comms menu: helplines for abuse and
   stalking in the country of your SIM card, or the phone's region, or any
   other on the list, with a button that opens the dialler and, where the
@@ -497,6 +530,20 @@ maintainer on the live service, not in this repository.
   2G date as history, and turns red again only if the phone uses 2G after that.
   On Android 14 and later a second row points to Android's own cell network
   protections, which apps cannot read.
+- **Apps with your location** (Phone check → Health, Clairix Full): lists
+  the apps you installed that can read where the phone is, all the time or
+  only while in use, and names those that can also read the advertising ID,
+  the number location records sold by different apps are filed under. The
+  location data that is bought and sold comes from ordinary apps like
+  these, and Clairix cannot see what an app does with what it reads, so the
+  row asks you to look at each app with the access all the time; once you
+  say you have, it stays quiet until another app gets it. Apps that came
+  with the phone are not listed.
+- **Last restart** (Phone check → Health): how long since the phone was
+  switched on, and a reminder after a week. Spyware delivered by an attack
+  on the phone often lives only in memory and goes at a restart, which is
+  why the US National Security Agency advises restarting weekly. A restart
+  does not remove an app someone installed.
 - **VPN coverage** (Phone check → Health): with a VPN up, flags DNS still going
   to the router or carrier, IPv6 the VPN does not carry, Clairix itself left
   outside the VPN, "Block connections without VPN" off, and a proxy on the

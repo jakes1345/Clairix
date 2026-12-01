@@ -63,6 +63,7 @@ import android.content.res.Resources
 import app.clairix.CatcherFinding
 import app.clairix.analysis.CellMonitor
 import app.clairix.analysis.CellularExposure
+import app.clairix.analysis.LocationAccess
 import app.clairix.analysis.Report
 import app.clairix.analysis.ScanPacing
 import app.clairix.analysis.ScanRecord
@@ -1223,6 +1224,8 @@ private fun MainApp(
                     CommsAction.GET_HELP -> GetHelpPage()
                     CommsAction.FAKE_CALL -> FakeCallPage()
                     CommsAction.DURESS -> DuressPage()
+                    CommsAction.BORDER -> BorderChecklistPage()
+                    CommsAction.FARADAY -> FaradayTestPage()
                     CommsAction.MESH -> MeshPage()
                     CommsAction.WIPE -> WipePage()
                     null -> CommsScreen(
@@ -2738,7 +2741,12 @@ internal fun DeviceScreen(onShown: () -> Unit, onOpenAccounts: () -> Unit = {}) 
     // checklist is read again so the row shows what it now knows.
     val onAnswer: (String) -> Unit = { id ->
         scope.launch {
-            withContext(Dispatchers.IO) { runCatching { CellularExposure.answer(context.applicationContext, id) } }
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val app = context.applicationContext
+                    CellularExposure.answer(app, id) || LocationAccess.answer(app, id)
+                }
+            }
             onShown()
         }
     }
@@ -2972,7 +2980,9 @@ private fun openFix(context: Context, action: String) {
 /** Checklist rows that describe rather than judge, so a safe mark would overclaim. */
 private val INFORMATIONAL_FACTS = setOf(
     "integrity_api", "android", "model", "build", "kernel", "cpu", "battery", "vpn", "pdns", "vpn_always", "profiles",
-    CellularExposure.NOTIFICATIONS_FACT_ID
+    CellularExposure.NOTIFICATIONS_FACT_ID,
+    // A count of apps is not a check that passed.
+    LocationAccess.ID
 )
 
 @Composable

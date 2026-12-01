@@ -115,6 +115,10 @@ internal fun commsPageTour(a: CommsAction): Pair<String, String> = when (a) {
         "Set a time and a caller name. With notifications and full-screen calls allowed, the phone rings with its own ringtone and shows a call screen over the lock screen; unlocked in another app, it shows a call banner instead."
     CommsAction.DURESS -> "A sentence that quietly calls for help." to
         "Type it into any chat: it is sent as written, and underneath an SOS with your last position goes to every group you are in. In no group it sends nothing, and the page says so."
+    CommsAction.BORDER -> "What to set, and do, before a border or checkpoint." to
+        "For when the phone may be taken out of your hands or unlocked in front of someone. It shows how Clairix's passcode, duress code, wrong passcode limit, biometric unlock and recovery file are set on this phone, and what only you can do: decide what crosses with you, and switch the phone off before you get there. Nothing about the page is kept."
+    CommsAction.FARADAY -> "Whether a Faraday bag really blocks the phone's radios." to
+        "Stand where you will use the bag and press Start. The phone listens for 20 seconds, buzzes, and gives you 15 to seal it in the bag; it listens for 45 more and buzzes long when it is done. Then it says, for the mobile network, Wi-Fi, Bluetooth and satellites, whether anything still reached it inside. A radio it heard nothing from beforehand is marked not tested."
     CommsAction.MESH -> "Messages with no network: phone to phone over Bluetooth." to
         "Turn it on when the network is down or not to be trusted. Texts, group texts and SOS that cannot reach the relay travel from phone to phone, sealed, until one reaches the person they are for. Every phone on the way needs the mesh on. Off by default, because a phone running it can be seen to be running Clairix."
     CommsAction.WIPE -> "Erase everything Clairix holds, now." to

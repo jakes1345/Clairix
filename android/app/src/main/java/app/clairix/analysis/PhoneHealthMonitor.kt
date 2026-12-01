@@ -449,6 +449,8 @@ class PhoneHealthMonitor(private val context: Context) {
         // Which apps may install others ("Install unknown apps"): the per-app access Android 8 put
         // in place of the global "Unknown sources" switch, which no longer means anything.
         out += UnknownSources.fact(runCatching { UnknownSources.read(context) }.getOrNull())
+        // Which apps can read where the phone is. The suite only, as it lists other apps (QUERY_ALL_PACKAGES).
+        if (BuildConfig.FULL_ACCESS) out += LocationAccess.fact(runCatching { LocationAccess.read(context) }.getOrNull())
 
         // ── Protection ──────────────────────────────────────────────────────
         out += AdvancedProtection.fact(advancedProtection())
@@ -465,6 +467,7 @@ class PhoneHealthMonitor(private val context: Context) {
                 "Several months of published fixes are missing. Check for a system update.")
             else -> HealthFact("patch", "Software", "Security patch", patch)
         }
+        out += RestartAge.fact(SystemClock.elapsedRealtime())
         out += HealthFact("model", "Software", "Device", "${Build.MANUFACTURER} ${Build.MODEL}".trim())
         out += HealthFact("build", "Software", "Build", Build.DISPLAY ?: Build.ID)
 
