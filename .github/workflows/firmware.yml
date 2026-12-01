@@ -1,0 +1,67 @@
+name: Firmware
+
+# Builds Clairix's Meshtastic firmware (firmware/README.md): the pinned Meshtastic release
+# (firmware/meshtastic.ref) with the LoRa tracker sweep module, for the four boards the app
+# supports first, and keeps the .bin/.uf2/.hex/.zip files as artifacts for testing on a radio.
+# firmware/build.sh runs the host-side test of the channel plans and message codec first, so a
+# broken plan fails here before any toolchain is downloaded. Nothing is published or signed and
+# no secrets are used: these are builds to try, not releases.
+#
+# PlatformIO fetches the toolchains and libraries the Meshtastic tree names (registry.platformio.org,
+# github.com); the firmware itself makes no network request.
+on:
+  pull_request:
+    paths:
+      - 'firmware/**'
+      - '.github/workflows/firmware.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/**'
+      - '.github/workflows/firmware.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # A cold PlatformIO install (toolchain, framework, ~60 libraries) and one Meshtastic build take
+    # 10-20 minutes; ESP32-S3 is the slowest.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [heltec-v3, heltec-v4, rak4631, tbeam]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: firmware/requirements.txt
+
+      # Hash-pinned: PlatformIO, and adafruit-nrfutil for the nRF52 DFU package.
+      - name: Install PlatformIO
+        run: python -m pip install --require-hashes -r firmware/requirements.txt
+
+      - name: Build ${{ matrix.board }}
+        env:
+          BOARD: ${{ matrix.board }}
+        run: firmware/build.sh "$BOARD"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: clairix-firmware-${{ matrix.board }}
+          path: firmware/out/${{ matrix.board }}/
+          if-no-files-found: error
+          retention-days: 30

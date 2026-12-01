@@ -589,6 +589,10 @@ android {
         // message no longer matched, failing every build. Moving the wrapper is a
         // deliberate change of its own, so it is reported without failing.
         informational += "AndroidGradlePluginVersion"
+        // LogNotTimber comes with Timber, which MapLibre depends on, and asks every
+        // android.util.Log call to go through Timber. The app does not use Timber and
+        // logs through Log throughout, so the check is off rather than baselined.
+        disable += "LogNotTimber"
     }
 
     sourceSets {
@@ -650,7 +654,7 @@ dependencies {
     // tools/android/check-no-google-services.sh fails the build if this library
     // reaches the foss edition. Play requires version 8 or newer for updates
     // from 31 August 2026.
-    "playImplementation"("com.android.billingclient:billing:8.3.0")
+    "playImplementation"("com.android.billingclient:billing:9.1.0")
 
     // Hidden-camera sweep — CameraX drives the torch-on lens-glint analyser and the
     // front-camera IR-illuminator view. Frames are read from the Y plane in process
@@ -660,10 +664,14 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
 
-    // Live tile map — renders OpenStreetMap tiles. The network is used only for tile
-    // downloads, which expose the device's IP and the viewed area to the tile server;
-    // no detection data is transmitted.
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Every map in the app (the Map tab, a place's map, the Drive tab): MapLibre Native,
+    // BSD-2-Clause, with no telemetry and no Google services. It draws a state's offline
+    // vector map (nav/VectorMapStore.kt) from the phone's storage, or, with none installed,
+    // raster tiles from the signed tile setting's server, every request through the maps'
+    // own HTTP client (nav/MapTiles.kt), which asks that server for its tiles and nothing
+    // else. The OpenGL ES build: the default build's Vulkan renderer is larger and the
+    // library's own notes list Vulkan driver faults it still works around.
+    implementation("org.maplibre.gl:android-sdk-opengl:13.7.1")
 
     // Card vault — BiometricPrompt and AppCompatActivity for vault unlock
     implementation("androidx.appcompat:appcompat:1.7.0")

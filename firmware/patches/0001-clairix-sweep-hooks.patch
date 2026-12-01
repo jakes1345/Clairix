@@ -1,0 +1,163 @@
+diff --git a/src/main.cpp b/src/main.cpp
+index 084dd29..78edfce 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -1168,7 +1168,10 @@ void loop()
+         static uint32_t lastAgcReset;
+         if (!Throttle::isWithinTimespanMs(lastAgcReset, AGC_RESET_INTERVAL_MS)) {
+             lastAgcReset = millis();
+-            RadioLibInterface::instance->resetAGC();
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++            if (!RadioLibInterface::instance->isTakenOver()) // it would restart Meshtastic's receive mode mid-sweep
++#endif
++                RadioLibInterface::instance->resetAGC();
+         }
+     }
+ 
+diff --git a/src/mesh/RadioLibInterface.cpp b/src/mesh/RadioLibInterface.cpp
+index 335e76a..cf30ff6 100644
+--- a/src/mesh/RadioLibInterface.cpp
++++ b/src/mesh/RadioLibInterface.cpp
+@@ -221,6 +221,10 @@ meshtastic_QueueStatus RadioLibInterface::getQueueStatus()
+ 
+ bool RadioLibInterface::canSleep()
+ {
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++    if (takeover)
++        return false; // a Clairix sweep is listening
++#endif
+     bool res = txQueue.empty();
+     if (!res) { // only print debug messages if we are vetoing sleep
+         LOG_DEBUG("Radio wait to sleep, txEmpty=%d", res);
+@@ -362,6 +366,16 @@ currently active.
+ */
+ void RadioLibInterface::onNotify(uint32_t notification)
+ {
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++    if (takeover) {
++        // A Clairix sweep holds the radio: frames go to it, and nothing is sent (TRANSMIT_DELAY_COMPLETED is dropped;
++        // the queued packets are rescheduled by endTakeover()). ISR_TX cannot occur: nothing was transmitting.
++        if (notification == ISR_RX)
++            takeoverHandleRx();
++        takeoverCheckWatchdog();
++        return;
++    }
++#endif
+ 
+     switch (notification) {
+     case ISR_TX:
+@@ -633,6 +647,14 @@ void RadioLibInterface::startReceive()
+ 
+ void RadioLibInterface::pollMissedIrqs()
+ {
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++    if (takeover) {
++        takeoverCheckWatchdog(); // main loop, once a second: the sweep's deadline holds even if its module stalls
++        if (takeover)
++            checkRxDoneIrqFlag();
++        return;
++    }
++#endif
+     // RadioLibInterface::enableInterrupt uses EDGE-TRIGGERED interrupts. Poll as a backup to catch missed edges.
+     if (isReceiving) {
+         checkRxDoneIrqFlag();
+@@ -669,6 +691,16 @@ bool RadioLibInterface::startSend(meshtastic_MeshPacket *txp)
+ {
+     /* NOTE: Minimize the actions before startTransmit() to keep the time between
+              channel scan and actual transmit as low as possible to avoid collisions. */
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++    if (takeover) { // never transmit while a Clairix sweep holds the radio: put the packet back
++        bool dropped = false;
++        if (!txQueue.enqueue(txp, &dropped))
++            packetPool.release(txp);
++        if (dropped)
++            txDrop++;
++        return false;
++    }
++#endif
+     if (disabled || !config.lora.tx_enabled) {
+         LOG_WARN("Drop Tx packet because LoRa Tx disabled");
+         packetPool.release(txp);
+diff --git a/src/mesh/RadioLibInterface.h b/src/mesh/RadioLibInterface.h
+index cfbfbe1..36b6d8a 100644
+--- a/src/mesh/RadioLibInterface.h
++++ b/src/mesh/RadioLibInterface.h
+@@ -50,6 +50,24 @@ class STM32WLx_ModuleWrapper : public STM32WLx_Module
+ };
+ #endif
+ 
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++/**
++ * Clairix tracker sweep: a listener that holds the radio for a while, receive only. While it does, nothing is
++ * transmitted (mesh packets stay queued) and every received frame goes to the listener, not the router.
++ * Implemented in modules/clairix/RadioLibTakeover.cpp.
++ */
++class RadioTakeoverListener
++{
++  public:
++    virtual ~RadioTakeoverListener() {}
++    /** A frame arrived. header holds its first headerLen (at most 16) bytes; frameLen is its full length. */
++    virtual void onTakeoverFrame(const uint8_t *header, size_t headerLen, size_t frameLen, float rssi, float snr,
++                                 bool crcOk) = 0;
++    /** The radio layer ended the takeover itself (its deadline passed) and gave the radio back to the mesh. */
++    virtual void onTakeoverAborted() = 0;
++};
++#endif
++
+ class RadioLibInterface : public RadioInterface, protected concurrency::NotifiedWorkerThread
+ {
+     /// Used as our notification from the ISR
+@@ -231,7 +249,29 @@ class RadioLibInterface : public RadioInterface, protected concurrency::Notified
+      */
+     bool randomBytes(uint8_t *buffer, size_t length);
+ 
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++    /** Clairix sweep: stop the mesh using the radio and hand it to listener, for at most maxDurationMs (after which
++     * the radio ends the takeover itself). False if a mesh frame is being sent or received right now. */
++    bool beginTakeover(RadioTakeoverListener *listener, uint32_t maxDurationMs);
++    /** Clairix sweep: listen (never transmit) on one LoRa setting until the next call. */
++    bool takeoverListen(float freqMhz, uint8_t spreadingFactor, float bandwidthKhz, uint8_t syncWordValue, uint16_t preamble,
++                        bool invertIq);
++    /** Clairix sweep: a frame's header has arrived and the rest is still coming. */
++    bool takeoverFrameInProgress();
++    /** Clairix sweep: give the radio back to the mesh through reconfigure() and send what the mesh queued. */
++    void endTakeover();
++    bool isTakenOver() const { return takeover != nullptr; }
++#endif
++
+   private:
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++    RadioTakeoverListener *takeover = nullptr;
++    uint32_t takeoverDeadlineMs = 0;
++    void takeoverHandleRx();
++    void takeoverRestartRx();
++    void takeoverCheckWatchdog();
++#endif
++
+     uint8_t getNoiseFloorSampleCountInternal() const;
+     int32_t getAverageNoiseFloorInternal() const;
+ 
+diff --git a/src/modules/Modules.cpp b/src/modules/Modules.cpp
+index 64e90c9..c011c8a 100644
+--- a/src/modules/Modules.cpp
++++ b/src/modules/Modules.cpp
+@@ -104,6 +104,9 @@
+ #if defined(HAS_HARDWARE_WATCHDOG)
+ #include "watchdog/watchdogThread.h"
+ #endif
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++#include "modules/clairix/ClairixSweepModule.h"
++#endif
+ /**
+  * Create module instances here.  If you are adding a new module, you must 'new' it here (or somewhere else)
+  */
+@@ -248,6 +251,9 @@ void setupModules()
+ #endif
+ #if defined(HAS_HARDWARE_WATCHDOG)
+     watchdogThread = new WatchdogThread();
++#endif
++#if !MESHTASTIC_EXCLUDE_CLAIRIX_SWEEP
++    clairixSweepModule = new ClairixSweepModule();
+ #endif
+     // NOTE! This module must be added LAST because it likes to check for replies from other modules and avoid sending extra
+     // acks

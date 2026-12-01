@@ -78,6 +78,8 @@ internal fun LoraRadioCard(meshOn: Boolean, now: Long) {
             Tone.Info, title = stringResource(R.string.lora_how_title),
             text = stringResource(R.string.lora_how_text)
         )
+        // The tracker sweep is a tracker tool, so the suite only, like the scanner.
+        if (radio != null && BuildConfig.FULL_ACCESS) LoraSweepCard(lora)
     }
 
     if (picking) LoraRadioPicker(

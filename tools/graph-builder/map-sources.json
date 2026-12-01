@@ -1,0 +1,33 @@
+{
+  "about": "What the Maps workflow downloads to build each state's offline vector map (map-<slug>.pmtiles), besides the state's Geofabrik extract. Fetched once per run by map_sources.py, which refuses a pinned file whose SHA-256 differs from the one here. The water polygons are rebuilt from OpenStreetMap every day, as the extracts are, so they cannot be pinned: their SHA-256, size and date are recorded and printed in every release's notes instead.",
+  "sources": [
+    {
+      "name": "planetiler",
+      "what": "Planetiler 0.10.2, the tile builder (Apache-2.0), with its OpenMapTiles profile",
+      "url": "https://github.com/onthegomap/planetiler/releases/download/v0.10.2/planetiler.jar",
+      "file": "planetiler.jar",
+      "sha256": "f310bd0413e2e4512b27f4046d418664e8e1d3bf31603c2a70e23de06c167e4d"
+    },
+    {
+      "name": "natural_earth",
+      "what": "Natural Earth 5.1.2 vector data (public domain), for zoom levels 0 to 6",
+      "url": "https://naciscdn.org/naturalearth/packages/natural_earth_vector.sqlite.zip",
+      "file": "natural_earth_vector.sqlite.zip",
+      "sha256": "375da61836d4779dffa8b87887bc4faa94dac77745ba0ee3914bd7cbedf40a02"
+    },
+    {
+      "name": "lake_centerlines",
+      "what": "OSM lake centerlines v12 (from OpenStreetMap, ODbL), where lake names are drawn",
+      "url": "https://github.com/acalcutt/osm-lakelines/releases/download/v12/lake_centerline.shp.zip",
+      "file": "lake_centerline.shp.zip",
+      "sha256": "6c900507c88fc9f5b5a386f90fd0a42d0495e8755a03d075538fb9a6801a3192"
+    },
+    {
+      "name": "water_polygons",
+      "what": "OpenStreetMap water polygons (ODbL), the sea, from osmdata.openstreetmap.de; rebuilt daily",
+      "url": "https://osmdata.openstreetmap.de/download/water-polygons-split-3857.zip",
+      "file": "water-polygons-split-3857.zip",
+      "sha256": null
+    }
+  ]
+}

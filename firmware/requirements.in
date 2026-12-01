@@ -1,0 +1,5 @@
+# What firmware/build.sh needs from PyPI, hash-pinned in requirements.txt:
+#   pip-compile --generate-hashes --no-emit-index-url --output-file=requirements.txt --strip-extras requirements.in
+platformio==6.2.0
+# Packs the nRF52 (RAK4631) over-the-air DFU .zip during the build.
+adafruit-nrfutil==0.5.3.post16
