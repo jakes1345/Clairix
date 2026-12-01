@@ -118,6 +118,90 @@ jobs have passed on the commit being released:
 Then `release` builds, signs and publishes, and `verify` rebuilds the release
 from its tag on another machine and requires the published APKs to match.
 
+## The road to 3.0.0: feature freeze
+
+3.0.0 Beta 10 is the last release that adds features before 3.0.0. From the
+day its tag is pushed, main is frozen until 3.0.0 is out.
+
+### What may be merged while frozen
+
+- **Bug fixes**, including fixes to features that shipped in a beta (the
+  LoRaWAN sweep, the LoRa mesh, the offline maps) once someone finds them
+  broken on a real phone or radio.
+- **Security fixes and dependency updates.** A Dependabot major version
+  (AGP, Gradle, Arti, uniffi and the like) waits until after 3.0.0 unless it
+  fixes an advisory.
+- **Wording**: app text, docs and the website, where they say something the
+  code does not do.
+- **Tests and CI**: hardening a flaky check, recording screenshots again.
+- **Relay changes that close abuse or privacy holes.**
+
+Anything else, a new screen, a new detector, a new setting, a new relay
+endpoint, waits on its branch until 3.0.0 is tagged. A pull request that adds
+one is left open, not closed, and says so.
+
+### Versions
+
+| Tag | When | Published as |
+|---|---|---|
+| `v3.0.0-beta.10` | The last feature release | Pre-release |
+| `v3.0.0-rc.1` (`rc.2`, ...) | When the checklist below is done; another RC for each round of fixes | Pre-release, "Release Candidate N" |
+| `v3.0.0` | An RC has been out a week with no new bug that blocks it | Release |
+| `v3.0.1`, `v3.0.2`, ... | Bug fixes after 3.0.0, as often as they are needed | Release |
+| `v3.1.0` | The next features, from branches held during the freeze | Release, or a 3.1.0 beta first if it is large |
+
+`versionCode` goes up by one for every tag, betas and RCs included, as it
+does now. Each tag still gets its `changelogs/<versionCode>.txt`, its section
+in release.yml's notes, `relays/latest.json` and the F-Droid draft (as in
+the commit that prepared Beta 10).
+
+### Before 3.0.0 RC 1
+
+Each of these is a check on a real phone or a change the release needs; none
+of them is a feature.
+
+- [ ] **Maps on a real phone.** Install Beta 10 and download a state's
+      offline map. Check that the Map tab, a place's map and Drive all draw
+      with the phone offline, that markers and routes can be tapped, and that
+      the camera follows while driving. MapLibre replaced osmdroid in Beta 10
+      and has passed every test, but nobody has looked at it on a phone yet.
+- [ ] **Screenshots recorded again** (Actions → Android APK → Run workflow,
+      record screenshots). Then `relays/relays.json` can say our relay gives
+      numbers without an invite: it still says "By invite", which the app
+      shows in its relay list.
+- [ ] **Privacy policy and terms dated again.** Beta 10's relay keeps, for a
+      number made without an invite, the day its first two weeks end. The
+      pages say so; their "Effective" date is still 1 November 2026. The
+      signed copy of the legal-process page in the `keys` release is signed
+      again with them.
+- [ ] **The relay deployed from main** with Beta 10's code: open
+      registration, the two-week limits and the per-domain federation limit.
+- [ ] **Release notes for an RC.** release.yml calls every pre-release "a
+      beta"; an RC should say it is a candidate for 3.0.0.
+- [ ] **F-Droid draft.** `UpdateCheckMode` in `docs/fdroid/app.clairix.yml`
+      matches only `-beta.N` tags; it has to match `-rc.N` and plain `vX.Y.Z`
+      before an RC or 3.0.0 is submitted.
+- [ ] **Supporter codes.** The website says organisations can buy them;
+      either publish how, or take the line off the site.
+
+### Not blocking 3.0.0
+
+- **LoRa radios.** Messages over LoRa run on stock Meshtastic firmware, and
+  the LoRaWAN sweep is marked experimental and appears only once a Clairix
+  radio is paired. Both are tried on real boards when they arrive, and what
+  that finds is fixed in a 3.0.x release. The sweep stays labelled
+  experimental until it has heard a real tracker
+  ([LORA-SWEEP.md](LORA-SWEEP.md), "What only a real radio can show").
+- **The F-Droid submission and the Play listing.** They follow 3.0.0 and do
+  not hold it up.
+
+### Before 3.0.0 itself
+
+- [ ] An RC has been out for at least a week and nobody has reported a bug
+      that loses data, leaks something, crashes on start or stops messages.
+- [ ] Every item above is ticked.
+- [ ] `SECURITY.md` says which version is supported once 3.0.0 is out.
+
 ## Signing keys
 
 Two keys sign what phones install and download: the release keystore (the
