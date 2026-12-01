@@ -3,6 +3,7 @@ package app.clairix
 import android.app.Instrumentation
 import android.os.Build
 import android.os.SystemClock
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -58,7 +59,25 @@ internal class FreshUi(private val instrumentation: Instrumentation, val device:
 
     fun waitHas(selector: BySelector, timeoutMs: Long): Boolean = waitFor(selector, timeoutMs) != null
 
+    /**
+     * Starts the app with [launch] and waits for a window of [pkg]. A cold start on a
+     * just-booted emulator can take longer than the 20 seconds the tests used to allow
+     * (CI runs 46582272099 and 46676581472 on main: "app did not come up" in smoke (35),
+     * (33) and (31) four minutes in, with no crash or ANR logged, the same code having
+     * passed on its pull request). So it waits [FIRST_LAUNCH_MS], starts the app once more
+     * if nothing showed, and waits [SECOND_LAUNCH_MS] longer. A crash on start still fails
+     * the run: the tests look for "has stopped" and the crash log afterwards.
+     */
+    fun launchApp(pkg: String, launch: () -> Unit): Boolean {
+        launch()
+        if (waitHas(By.pkg(pkg).depth(0), FIRST_LAUNCH_MS)) return true
+        launch()
+        return waitHas(By.pkg(pkg).depth(0), SECOND_LAUNCH_MS)
+    }
+
     private companion object {
         const val POLL_MS = 150L
+        const val FIRST_LAUNCH_MS = 40_000L
+        const val SECOND_LAUNCH_MS = 40_000L
     }
 }
