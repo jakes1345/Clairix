@@ -277,6 +277,9 @@ twice on two machines in CI, which fails unless the two builds agree.
     The relay's tooling (wrangler's local runtime, miniflare) pinned `undici`
     7.29.0 and `sharp` 0.35.4; `overrides` in `comms-worker/package.json` take
     the fixed 7.30.1 and 0.35.5 until a wrangler update carries them.
+    miniflare also pins `ws` 8.21.0 (GHSA-37g9-w4hg-h9qr, memory exhaustion
+    from unbounded pong replies, fixed in 8.23.0), still so in wrangler 4.170.0;
+    an override takes 8.23.1 until a wrangler update carries it.
 
 ## Crypto crate and relay logic
 
