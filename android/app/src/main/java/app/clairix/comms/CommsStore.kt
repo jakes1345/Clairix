@@ -1261,7 +1261,7 @@ class CommsStore(
     private fun startClocks(db: SQLiteDatabase, where: String, arg: String) {
         db.execSQL(
             "UPDATE messages SET expires_at = ? + ttl * 1000 WHERE $where AND ttl > 0 AND expires_at IS NULL AND read = 1",
-            arrayOf(System.currentTimeMillis(), arg)
+            arrayOf<Any>(System.currentTimeMillis(), arg)
         )
     }
 
