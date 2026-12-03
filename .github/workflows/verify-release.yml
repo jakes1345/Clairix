@@ -63,17 +63,47 @@ jobs:
           echo "name=$TAG" >> "$GITHUB_OUTPUT"
           echo "Verifying $TAG"
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/tags/${{ steps.tag.outputs.name }}
-          path: source
-
       # The comparison tools as they are on this run's own commit, so a change
       # to them is tested against a real release.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: tools-checkout
           sparse-checkout: tools/reproducible
+
+      # The source is the tag, unless tools/reproducible/built-from.txt names the
+      # commit a release was really built at because its tag was made elsewhere
+      # (Beta 10). A listed commit must be on that release's own release/<tag>
+      # branch, so the list can only point a release at the branch it was cut from.
+      - name: Choose the source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          LIST=tools-checkout/tools/reproducible/built-from.txt
+          SHA=$(awk -v t="$TAG" '$1 == t { print $2 }' "$LIST")
+          if [ -z "$SHA" ]; then
+            echo "ref=refs/tags/$TAG" >> "$GITHUB_OUTPUT"
+            echo "Rebuilding from the tag $TAG"
+            exit 0
+          fi
+          if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::built-from.txt names '$SHA' for $TAG, not a full commit hash"; exit 1
+          fi
+          STATUS=$(gh api "repos/$GITHUB_REPOSITORY/compare/$SHA...release/$TAG" --jq .status) || {
+            echo "::error::$SHA is listed for $TAG, but there is no release/$TAG branch to check it against"; exit 1; }
+          case "$STATUS" in
+            identical|ahead) ;;
+            *) echo "::error::$SHA is listed for $TAG but is not on release/$TAG ($STATUS)"; exit 1 ;;
+          esac
+          TAGGED=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)
+          echo "::notice::$TAG is tagged at $TAGGED but was built at $SHA on release/$TAG; rebuilding from $SHA"
+          echo "ref=$SHA" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.source.outputs.ref }}
+          path: source
 
       - name: Download the published release
         id: download
