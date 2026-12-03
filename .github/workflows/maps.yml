@@ -14,8 +14,9 @@ name: Maps
 #            (tools/graph-builder/map-sources.json)
 #   build    per region (.github/workflows/maps-build.yml): downloads the extract, builds
 #            the graph, the plate-reader list and the vector map, and hands them on as
-#            artifacts; no secrets. A region whose runner Geofabrik refuses outright is built again on
-#            a new runner (retry-plan-2, build-2, then retry-plan-3, build-3).
+#            artifacts; no secrets. A region whose runner Geofabrik refuses outright, or that
+#            never gets an extract matching its MD5, is built again on a new runner
+#            (retry-plan-2, build-2, then retry-plan-3, build-3).
 #   sign     the one job that reads ASSET_SIGNING_KEY (environment `assets`): installs
 #            the hash-pinned signing tool, signs every region's checksum files and
 #            plate-reader list, and hands on the signatures alone
@@ -127,8 +128,9 @@ jobs:
           compression-level: 0
 
   # Each round builds its regions on fresh runners (.github/workflows/maps-build.yml). A
-  # region whose runner download.geofabrik.de refused outright is built again in the next
-  # round, on a new runner; only in the third round is that a failure.
+  # region whose runner download.geofabrik.de refused outright, or whose extract never matched
+  # its MD5 (tools/graph-builder/fetch_extract.sh exit 75), is built again in the next round,
+  # on a new runner; only in the third round is that a failure.
   build:
     needs: [plan, map-sources]
     uses: ./.github/workflows/maps-build.yml

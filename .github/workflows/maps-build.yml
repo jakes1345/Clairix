@@ -84,10 +84,10 @@ jobs:
           tools/graph-builder/fetch_extract.sh "$url" "$RUNNER_TEMP" || rc=$?
           if [ "$rc" = 75 ]; then
             if [ "$FINAL" = true ]; then
-              echo "::error::No runner could reach download.geofabrik.de for $REGION in any round"
+              echo "::error::No runner could download a $REGION extract that matched its MD5 from download.geofabrik.de in any round"
               exit 1
             fi
-            echo "::warning::This runner could not reach download.geofabrik.de; $REGION is built again on a new runner"
+            echo "::warning::This runner could not download a $REGION extract that matched its MD5 from download.geofabrik.de; $REGION is built again on a new runner"
             mkdir -p "$RUNNER_TEMP/refused"
             echo "$REGION" > "$RUNNER_TEMP/refused/$SLUG"
             echo "refused=$MARKER" >> "$GITHUB_OUTPUT"

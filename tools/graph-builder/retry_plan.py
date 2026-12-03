@@ -4,8 +4,9 @@
 usage:
   retry_plan.py --regions JSON --attempt N --round N < artifact-names
 
-A build job whose runner could not reach download.geofabrik.de at all
-(fetch_extract.sh exit 75) uploads an empty artifact named
+A build job whose runner could not reach download.geofabrik.de at all, or
+could not download an extract that matched its MD5 (fetch_extract.sh exit 75),
+uploads an empty artifact named
 refused-a<attempt>-r<round>-<slug> and stops without failing. This reads the
 names of the run's artifacts, one to a line, and prints as JSON the regions
 from --regions (the list that round built) that left such an artifact in that
