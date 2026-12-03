@@ -88,7 +88,7 @@ the Android targets the app is built for. Each licence below is the text of
 the crate's own licence file, with its copyright lines; where a crate ships no
 file for the licence it is used under, it is that licence's standard text.
 
-- Apache License 2.0 (Apache-2.0): 328 crates
+- Apache License 2.0 (Apache-2.0): 329 crates
 - MIT License (MIT): 89 crates
 - ISC License (ISC): 21 crates
 - Unicode License v3 (Unicode-3.0): 19 crates
@@ -6860,7 +6860,7 @@ APPENDIX: How to apply the Apache License to your work.
 
 ### Apache License 2.0
 
-Used by: getrandom 0.2.17, getrandom 0.4.3, rand_chacha 0.3.1
+Used by: getrandom 0.2.17, getrandom 0.3.4, getrandom 0.4.3, rand_chacha 0.3.1
 
 ````
                               Apache License
@@ -8199,11 +8199,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### BSD 3-Clause "New" or "Revised" License
 
-Used by: curve25519-dalek 5.0.0
+Used by: curve25519-dalek 5.1.0
 
 ````
 Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
 Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
