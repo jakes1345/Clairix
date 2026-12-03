@@ -13,7 +13,8 @@
     "opus": { "name": "Opus licence (BSD-3-Clause)", "url": "https://opus-codec.org/license/", "files": ["opus.txt"] },
     "public-domain": { "name": "Public domain", "text": "The authors have dedicated this code to the public domain. It carries no licence conditions." },
     "MapLibre-Native-Android": { "name": "MapLibre Native Android licence (BSD-2-Clause), with the licences of the code compiled into it", "url": "https://github.com/maplibre/maplibre-native/blob/android-v13.7.1/platform/android/LICENSE.md", "files": ["MapLibre-Native-Android.txt"] },
-    "MapLibre-Gestures-Android": { "name": "MapLibre Gestures for Android licence (BSD-2-Clause)", "url": "https://github.com/maplibre/maplibre-gestures-android/blob/0.0.4/LICENSE.md", "files": ["MapLibre-Gestures-Android.txt"] }
+    "MapLibre-Gestures-Android": { "name": "MapLibre Gestures for Android licence (BSD-2-Clause)", "url": "https://github.com/maplibre/maplibre-gestures-android/blob/0.0.4/LICENSE.md", "files": ["MapLibre-Gestures-Android.txt"] },
+    "checker-qual": { "name": "Checker Framework qualifiers licence (MIT)", "url": "https://github.com/typetools/checker-framework/blob/master/checker-qual/LICENSE.txt", "files": ["checker-qual.txt"] }
   },
   "licenceUrls": {
     "https://www.zetetic.net/sqlcipher/license/": "SQLCipher",
@@ -21,9 +22,11 @@
   },
   "libraryLicences": {},
   "libraryTexts": {
+    "androidx.camera:camera-core": { "BSD-3-Clause": "libyuv" },
     "com.google.protobuf:protobuf-java": { "BSD-3-Clause": "protobuf" },
     "org.maplibre.gl:android-sdk-opengl": { "BSD-2-Clause": "MapLibre-Native-Android" },
-    "org.maplibre.gl:maplibre-android-gestures": { "BSD-2-Clause": "MapLibre-Gestures-Android" }
+    "org.maplibre.gl:maplibre-android-gestures": { "BSD-2-Clause": "MapLibre-Gestures-Android" },
+    "org.checkerframework:checker-qual": { "MIT": "checker-qual" }
   },
   "linkedOnly": {
     "ASDKL": { "name": "Android Software Development Kit License", "url": "https://developer.android.com/studio/terms.html" },
