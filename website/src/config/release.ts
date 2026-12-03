@@ -16,20 +16,20 @@
  */
 export const release = {
   /** Clairix Full version shown next to the download, e.g. "2.7.0". */
-  version: '3.0.0 Beta 9',
+  version: '3.0.0 Beta 10',
   /** Absolute HTTPS URL of the signed Clairix Full APK. */
-  apkUrl: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.9/clairix-v3.0.0-beta.9.apk',
+  apkUrl: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.10/clairix-v3.0.0-beta.10.apk',
   /** Lower-case hex SHA-256 of that exact APK (64 characters). */
-  sha256: '9db7beee052ef55b2c1c5b897aa8610dad8731e530d41513083b0c7755d20c8b',
+  sha256: '20b56d2d2ddd371e85a872a1b27f8393c2e89c4278805e771d2a07c0c198a860',
   /** Optional: absolute URL of the release notes for this version. */
-  releaseNotesUrl: 'https://github.com/jakes1345/Clairix/releases/tag/v3.0.0-beta.9',
+  releaseNotesUrl: 'https://github.com/jakes1345/Clairix/releases/tag/v3.0.0-beta.10',
   /** Absolute URL of the release's `SHA256SUMS.txt`, the checksums of every file in it; empty when it has none. */
-  sumsUrl: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.9/SHA256SUMS.txt',
+  sumsUrl: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.10/SHA256SUMS.txt',
   /**
    * Absolute URL of `SHA256SUMS.txt.sig`, the signature over that list from the
    * release key (tools/signing). Empty until the first release signed with it.
    */
-  sigUrl: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.9/SHA256SUMS.txt.sig',
+  sigUrl: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.10/SHA256SUMS.txt.sig',
 } as const;
 
 export const funding = {
