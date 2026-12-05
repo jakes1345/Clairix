@@ -44,7 +44,7 @@ Samsung's One UI adds its own layer of battery management on top of Android's, a
 
 ### The scan is running but nothing is listed
 
-That is normal. Clairix lists only devices worth your attention: confirmed followers, devices that have stayed with you, recognised trackers heard a few times, and anything heard many times. Headphones, cars, phones and TVs that are recognised as benign are filtered out. The scanner's notification says only that it is scanning; what it is watching is on the Scan screen. The **Nearby** count at the top of the screen shows everything that is in range.
+That is normal. Clairix lists only devices worth your attention: confirmed followers, devices that have stayed with you, recognised trackers heard a few times, and anything heard many times. Headphones, cars, phones and TVs that are recognised as benign are filtered out. The scanner's notification says only that it is scanning; what it is watching is on the Scan screen. The **In range** count at the top of the screen shows everything the scanner hears.
 
 ### The scanner's notification has no Stop button
 
@@ -56,7 +56,7 @@ While the scanner runs, a Bluetooth or USB microphone that connects with nothing
 
 ### Which of Clairix's alerts can I silence?
 
-Android lets you set each kind of notification separately under **Settings > Apps > Clairix > Notifications**. The phone's own alerts come on two: **Someone at your phone** (a new fingerprint or face, an unlock while you slept, a changed screen lock, unlock recording switched off, stalkerware, an intercepted connection) rings as an alarm, and **Phone settings to check** (Bluetooth left discoverable, a proxy, a screen recording, a scanner that cannot hear) arrives as an ordinary notification. If the reminders bother you, turn down the second and keep the first. Neither shows anything on the lock screen.
+Android lets you set each kind of notification separately under **Settings > Apps > Clairix > Notifications**. The phone's own alerts come on two: **Someone at your phone** (a new fingerprint or face, an unlock while you slept, a changed screen lock, unlock recording switched off, stalkerware, an intercepted connection) rings as an alarm, and **Phone settings to check** (Bluetooth left discoverable, a proxy, a screen recording, a scanner that cannot hear) arrives as an ordinary notification. If the reminders bother you, turn down the second and keep the first. Neither shows anything on the lock screen. In Clairix itself, Settings → Scanning → **Alert on surveillance hardware** and **Alert on attack tools** turn off the notifications for Flock and Raven hardware, and for a Flipper Zero or a flood of fake pairing requests; each finding is still written to the timeline.
 
 ### "Following" never confirms, even for my own tracker
 
@@ -80,16 +80,16 @@ The sweep covers the Wi-Fi network your phone is joined to. Join the venue's net
 
 The compass sensor is reporting that it needs calibration, so the gauge pauses and shows no verdict. Move the phone in a figure of eight for a few seconds; the gauge settles again by itself once the compass recovers. Keep it away from magnetic cases and metal furniture while the baseline settles.
 
-### The cell tab says "RISK: NONE" but the baseline is young
+### The cell tab says "learning"
 
-The cell check learns what is normal over days. The screen shows the baseline's maturity and how many cells and visits it is built on. Until it is mature, a quiet result means "nothing stands out yet", not "all clear". Several rules also stay silent while you are moving, since travelling looks like a lot of cell switching.
+Until the baseline is mature, the tab reads **Cell towers · learning**. The cell check learns what is normal over days. The screen shows the baseline's maturity and how many cells and visits it is built on. Until it is mature, a quiet result means "nothing stands out yet", not "all clear". Several rules also stay silent while you are moving, since travelling looks like a lot of cell switching.
 
 ### What Clairix looks like to another scanner, and what Settings shows
 
 Clairix's own spyware check skips Clairix. Another app's stalkerware scanner may list it, because to do its checks Clairix holds some of the access a monitoring app wants:
 
-- **Where it came from.** Clairix Full and the Comms edition are installed from an APK file, and Settings says so; a copy installed from Google Play, once that edition exists, will say Google Play.
-- **Permissions.** Location, and "Allow all the time" if you let the scanner keep running in your pocket; the microphone, for calls, voice notes and the ultrasound listener; the camera, for the camera sweep and pairing codes; nearby devices; notifications. The scanner editions can also see every installed app, for the spyware check, and hold usage access and the alarms permission if you grant them.
+- **Where it came from.** Clairix Full, its foss build and the Comms edition are installed from an APK file, and Settings says so; a copy installed from Google Play, once that edition exists, will say Google Play.
+- **Permissions.** Location, and "Allow all the time" if you let the scanner keep running in your pocket; the microphone, for calls, voice notes and the ultrasound listener; the camera, for the camera sweep and pairing codes; nearby devices; notifications; sending SMS, asked for only if you turn on the SOS option to also text one number (not in a Google Play copy). The scanner editions can also see every installed app, for the spyware check, and hold usage access and the alarms permission if you grant them.
 - **Device admin.** Only once you switch on the unlock ledger. **Settings > Security > Device admin apps** then lists Clairix with two policies: watching lock-screen events and locking the screen.
 - **Running in the background.** The scanner, and Comms when it stays online, run with a notification of their own. Clairix asks to be exempted from battery optimisation so they keep running; once you allow it, Android's battery settings list Clairix as unrestricted.
 - **What it does not hold.** No accessibility service, notification access, keyboard, VPN or permission to draw over other apps.
@@ -98,11 +98,11 @@ Run against itself with every permission it asks for granted, Clairix's own scor
 
 ### I have no invite
 
-Messaging, calls, SOS to your groups and the duress phrase need a Clairix number, and our relay gives one only to someone invited by a person already on it: they tap **Invite** in Comms, then send you the link or show you the QR code. The rest of Clairix works without a number: the tracker, camera, spyware and network checks, and the app lock.
+Messaging, calls, SOS to your groups and the duress phrase need a Clairix number. A relay gives one to someone invited by a person already on it: they tap **Invite** in Comms, then send you the link or show you the QR code. Our relay also gives up to 50 new numbers a day with no invite, and so can any relay whose operator opens registration. The rest of Clairix works without a number: the tracker, camera, spyware and network checks, and the app lock.
 
 If there is nobody you can ask:
 
-- Look under **Relays you can join** in Comms setup. Each relay on the list says how to get on it. Today the list holds only our relay, which takes invites only, so this way in is not open yet. A relay whose operator has opened registration takes a limited number of new people a day with no invite and no secret: choose it, leave the enrollment secret empty and tap **Register**. If it says the day's numbers are gone, try again the next day.
+- Look under **Relays you can join** in Comms setup. Each relay on the list says how to get on it. Our relay, the one on the list today, takes up to 50 new people a day with no invite and no secret, and so does any relay whose operator opens registration: choose it, leave the enrollment secret empty and tap **Register**. If it says the day's numbers are gone, try again the next day. A number made this way cannot invite anyone, starts with no ClairixCoin and draws fewer delivery tokens until it is two weeks old.
 - Run a relay of your own, on a server you rent or on a Cloudflare account, as the [relay's README](https://github.com/jakes1345/Clairix/tree/main/comms-worker) describes. You then make the invites yourself.
 
 ### Someone I do not know wrote to me, or someone will not leave me alone

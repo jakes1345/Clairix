@@ -49,7 +49,7 @@ styles into files under `/_astro/`.
 
 | Path | Contents |
 |---|---|
-| `src/config/release.ts` | Clairix Full version, APK URL, SHA-256, release notes, checksum list and its signature, Open Collective URL |
+| `src/config/release.ts` | Clairix Full version, APK URL, SHA-256, release notes, checksum list and its signature, the release's other APKs (Clairix Comms, the foss build) with their SHA-256, Open Collective URL |
 | `src/config/site.ts` | Navigation, footer, per-page titles, descriptions and Open Graph lines |
 | `src/content/docs/*.md` | Security, Support, Press, Advocates, Privacy, Terms, Legal-process and Delete-account copy |
 | `src/content/features/*.md` | One file per feature section on /features |
@@ -77,6 +77,8 @@ export const release = {
   sigUrl: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.8/SHA256SUMS.txt.sig',
 } as const;
 ```
+
+Update `otherApks` in the same file with the Comms and foss APKs and their lines from `SHA256SUMS.txt`; an entry without an HTTPS URL and a well-formed SHA-256 is left out.
 
 Until both `apkUrl` (HTTPS) and a well-formed `sha256` are set, /download shows
 "Coming with the first beta" instead of a download button or checksum. Without

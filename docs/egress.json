@@ -19,6 +19,12 @@
       "hosts": []
     },
     {
+      "row": "Anyone in LoRa range, through a Meshtastic radio you pair",
+      "from": "app",
+      "hosts": [],
+      "note": "Broadcast over LoRa by the paired radio; no host."
+    },
+    {
       "row": "Clairix relay, SOS or duress",
       "from": "app",
       "hosts": []

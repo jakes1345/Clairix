@@ -6,7 +6,7 @@ Contact: support@clairix.app
 
 ## 1. What Clairix is
 
-Clairix is a personal security app. It helps you detect hidden cameras, Bluetooth trackers, spyware, suspicious Wi-Fi networks and suspicious cellular activity, and it provides end-to-end encrypted messaging and calls between Clairix users. It also includes emergency tools, offline navigation (United States only for now: the 50 states, DC and Puerto Rico), a radio receiver for an SDR stick and NFC reading.
+Clairix is a personal security app. It helps you detect hidden cameras, Bluetooth trackers, spyware, suspicious Wi-Fi networks and suspicious cellular activity, and it provides end-to-end encrypted messaging and calls between Clairix users. It also includes emergency tools, offline navigation (United States only for now: the 50 states, DC and Puerto Rico), a radio receiver for an SDR stick, NFC reading, detection of some attack tools and Bluetooth tire-pressure sensors, and, with a paired Meshtastic radio, messages over LoRa.
 
 Clairix is a detection aid and a private communication channel. It is not an emergency service, a security guard or a guarantee of safety. If you believe you are in danger, contact local emergency services.
 
@@ -18,7 +18,7 @@ You must be at least 18 years old to use the Service. By using it you confirm th
 
 Comms creates an account on the Clairix relay consisting of a random Clairix number and your public keys. There is no password. Your identity key, held on your phone, is the only credential. There is no cloud backup, and we cannot recover the account, the number or your message history for you, or reset anything. If you lose the phone or wipe the app, the account, the number and your contacts are lost unless you saved a recovery file (Comms settings → Save a recovery file), which brings back your keys, number, contacts and groups on a new phone, never your messages. The file and its recovery code are yours to keep: we never see either, and anyone who has both can use your account. Keep your phone, its passcode, and any recovery file and code secure.
 
-You may register through an invite from an existing user. Each account may create a limited number of invites per day. Do not share invites with people you do not know.
+You may register through an invite from an existing user or, on a relay whose operator offers it, without one, up to a number of new accounts a day for the whole relay. For its first two weeks, an account made without an invite cannot create invites, starts with no ClairixCoin and may send fewer messages an hour. Each account may create a limited number of invites per day. Do not share invites with people you do not know.
 
 ## 4. Price
 
@@ -54,7 +54,7 @@ We may suspend a Clairix number on our relay that is used in breach of these ter
 
 You acknowledge and agree that:
 
-- No detection method is complete. Clairix cannot find every camera, tracker, piece of spyware, rogue network or fake cell tower. Cameras with no line of sight, analogue wireless cameras, cameras that only record locally, trackers that do not use Bluetooth, and spyware with system or root privileges are among the things it cannot detect.
+- No detection method is complete. Clairix cannot find every camera, tracker, piece of spyware, rogue network or fake cell tower. Cameras with no line of sight, analogue wireless cameras, cameras that only record locally, trackers that do not use Bluetooth (the experimental LoRaWAN sweep has not yet been tried against a real tracker), attack tools that are renamed or keep their radios off, factory tire sensors on 315 or 433 MHz, and spyware with system or root privileges are among the things it cannot detect.
 - Results are indicators, not proof. A device detected by Clairix is not conclusive evidence of surveillance, and a clean result is not proof that none exists. Always verify a finding through more than one method before acting on it.
 - Cell-tower and Wi-Fi analysis are heuristic. They score behaviour against a baseline and can produce both false alarms and misses.
 - Evidence reports record what the app observed. We make no representation about their admissibility or weight in any proceeding.
@@ -80,11 +80,11 @@ You own what you send. You grant us only the limited right to store and forward 
 
 ## 10. Intellectual property
 
-The Clairix name, logo, app and website are owned by Clairix or its licensors. These terms do not grant you any right to use the Clairix name or marks. Map data is from OpenStreetMap contributors under the ODbL. The encryption library vodozemac and the other open-source components in the app are used under their respective licences. The app lists them, with their licences, under Settings, About, Third-party licences, and [THIRD-PARTY-NOTICES.md](https://github.com/jakes1345/Clairix/blob/main/THIRD-PARTY-NOTICES.md) in the source code lists the libraries Clairix declares and every Rust crate it compiles in.
+The Clairix name, logo, app and website are owned by Clairix or its licensors. These terms do not grant you any right to use the Clairix name or marks. Map data is from OpenStreetMap contributors under the ODbL; offline maps also use the OpenMapTiles schema (CC-BY 4.0), Natural Earth (public domain) and Noto Sans (SIL Open Font License 1.1). The encryption library vodozemac and the other open-source components in the app are used under their respective licences. The app lists them, with their licences, under Settings, About, Third-party licences, and [THIRD-PARTY-NOTICES.md](https://github.com/jakes1345/Clairix/blob/main/THIRD-PARTY-NOTICES.md) in the source code lists the libraries Clairix declares and every Rust crate it compiles in.
 
 ## 11. Third-party services
 
-Clairix uses OpenStreetMap for map tiles (unless a signed tile setting the project publishes names another tile server) and address search, GitHub for offline map downloads, the signed lists and settings the app keeps up to date and its daily check for a newer version, and Cloudflare for hosting the relay and call relays. Your use of those services is subject to their terms. We are not responsible for them.
+Clairix uses OpenStreetMap for map tiles when no offline map is installed (unless a signed tile setting the project publishes names another tile server) and for an online address search, GitHub for offline map downloads, the signed lists and settings the app keeps up to date and its daily check for a newer version, and Cloudflare for hosting the relay and call relays. Your use of those services is subject to their terms. We are not responsible for them.
 
 ## 12. Disclaimer of warranties
 

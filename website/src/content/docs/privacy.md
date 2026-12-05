@@ -3,13 +3,14 @@ This policy explains what information the Clairix app handles, where that inform
 Contact: support@clairix.app
 Website: https://clairix.app
 
-This policy covers the Clairix app as distributed from our website and GitHub (Clairix Full and Clairix Comms). It will cover the Google Play edition when that is published. Where a section applies only to Clairix Full, it says so.
+This policy covers the Clairix app as distributed from our website and GitHub (Clairix Full, its foss build without Google Play services, and Clairix Comms; the foss build is Clairix Full wherever this policy names Clairix Full). It will cover the Google Play edition when that is published. Where a section applies only to Clairix Full, it says so.
 
 ## 1. Information that stays on your device
 
 The following is created and stored only on your phone. We never upload it and cannot access it:
 
 - Bluetooth, Wi-Fi, NFC and cellular scan results, including nearby device identifiers and your cell-tower history.
+- Tire-pressure sensor IDs and readings, devices heard in a LoRaWAN tracker sweep, attack tools heard nearby, and the LoRa radio you paired.
 - The event timeline, the location history used for pattern-of-life and following detection, and vehicle trip records.
 - The results of the spyware and phone-health checks, including the list of apps installed on your phone, the headsets you mark as yours, and when each paired Bluetooth accessory was first seen connected, kept while it stays paired.
 - The unlock ledger, which records lock-screen unlock successes and failures.
@@ -42,15 +43,17 @@ If you choose to use Comms, your phone registers with the Clairix relay server. 
 
 Messages, voice notes, photos, videos, emergency (SOS) alerts and calls are end-to-end encrypted. The relay cannot read their content and does not learn who sent a message. Call audio travels directly between the two phones, or through a relay server that cannot decrypt it.
 
-Before delivery the relay holds each envelope a random few seconds and releases it together with others, so that timing does not pair a sender with a recipient. The relay can observe the recipient of each envelope, its size and the time it was queued. A send is not signed and names no account: it spends one of the single-use tokens above, and the token's hash does not say which account it was issued to. Like any server, the relay handles the network address a request comes from while answering it. We do not keep request logs, and the relay stores nothing that says when you were last online, beyond the hour of a ClairixCoin transfer you make (section 2.4).
+Before delivery the relay holds each envelope a random few seconds and releases it together with others, so that timing does not pair a sender with a recipient. The relay can observe the recipient of each envelope, its size and the time it was queued. A send is not signed and names no account: it spends one of the single-use tokens above, and the token's hash does not say which account it was issued to. Like any server, the relay handles the network address a request comes from while answering it. We do not keep request logs, and the relay stores nothing that says when you were last online, beyond the hour of a ClairixCoin transfer you make (section 2.4) and the hour of a rate-limit allowance that has not yet refilled. It also keeps the day your number was made, whether it can be looked up, and, for a number made without an invite, the day it stops counting as new: until then it cannot make invites, starts with no ClairixCoin and gets fewer delivery tokens.
 
 ### 2.2 Contacts on other relays
 
-Anyone can run a Clairix relay. If you add a contact who uses another one, our relay forwards your sealed envelopes and lookups for that contact to their relay, signed with our relay's own key. Their relay is run by someone else under their own terms. It receives the recipient's number and the sealed envelope; it sees our relay's address, never yours, and nothing in what it receives names you. Our relay keeps, for each other relay, its public key and short-lived limits on what it may send.
+Anyone can run a Clairix relay. If you add a contact who uses another one, our relay forwards your sealed envelopes and lookups for that contact to their relay, signed with our relay's own key. Their relay is run by someone else under their own terms. It receives the recipient's number and the sealed envelope; it sees our relay's address, never yours, and nothing in what it receives names you. Our relay keeps, for each other relay, its public key, short-lived limits on what it may send (one of them shared by every relay under the same registrable domain), and the last day a phone on our relay wrote to it, for 90 days, never which phone.
 
 ### 2.3 Offline mesh
 
 If you turn on the offline mesh (off by default), texts, group texts and SOS alerts that cannot reach the relay are passed over Bluetooth to nearby phones running Clairix with the mesh on, which pass them on until they reach the person they are for. They are the same sealed envelopes the relay carries, addressed by a tag that changes every day rather than by a number. While the mesh is on, your phone tells nearby Bluetooth scanners that a Clairix phone is present, but not whose.
+
+If you also pair a Meshtastic LoRa radio, the same sealed envelopes go out over LoRa on the radio's primary channel, and other radios pass them on up to three times: at most ten packets every ten minutes, each message at most twice. Anyone listening on that channel can see that packets went by and your radio's Meshtastic node number, never what is in them or whose they are. Photos and voice notes do not go over LoRa. The offline mesh and the LoRa link are in Clairix Full only.
 
 ### 2.4 ClairixCoin (Clairix Full only)
 
@@ -80,7 +83,7 @@ Spoken directions are made by your phone's text-to-speech engine, not by us. Cla
 - **Map tiles.** When you view the map and no offline map is installed, tiles are downloaded from OpenStreetMap's tile server. That server sees your IP address and the area being viewed. Once you install a state's offline map (an optional download from GitHub, beside the state's road map), every map in the app is drawn from your phone and no tile server is asked for anything. The project can move the map to another tile server without an app update, through a setting it publishes signed on GitHub; the app checks for it about once a day while a map is open, uses it only if the signature verifies, and names the server it uses in Settings, About.
 - **Address search.** A search runs on your phone over the road names of the offline map you downloaded, and a dropped pin is named after the nearest road on that map; nothing is sent. Only when you choose "Search online instead" is the search text sent to OpenStreetMap's Nominatim service.
 - **OpenStreetMap's terms.** These services are run by the OpenStreetMap Foundation under its own privacy policy: https://osmfoundation.org/wiki/Privacy_Policy
-- **Offline road maps, work-zone lists and plate-reader lists.** Maps cover the United States only for now (the 50 states, DC and Puerto Rico). These are downloaded from GitHub, which sees your IP address and the region you downloaded. Before a map downloads, the app reads its first few kilobytes and last four bytes from GitHub to show its size and build date; once a week at most, when you open Drive on Wi-Fi or another unmetered connection, it reads the signed checksum of each map on your phone to see whether a newer one was published, and only when it differs reads those few bytes too, to show the newer map's build date and size. GitHub sees your IP address and those regions. The files are signed, and the app refuses one it cannot verify. The plate-reader list is the licence-plate cameras mapped in OpenStreetMap for that region; the app shows them, warns you before one and routes around them, all on the phone.
+- **Offline maps, offline road maps, work-zone lists and plate-reader lists.** Maps cover the United States only for now (the 50 states, DC and Puerto Rico). These are downloaded from GitHub, which sees your IP address and the region you downloaded. Before a map downloads, the app reads its first few kilobytes and last four bytes from GitHub to show its size and build date; once a week at most, when you open Drive on Wi-Fi or another unmetered connection, it reads the signed checksum of each map on your phone to see whether a newer one was published, and only when it differs reads those few bytes too, to show the newer map's build date and size. GitHub sees your IP address and those regions. The files are signed, and the app refuses one it cannot verify. The plate-reader list is the licence-plate cameras mapped in OpenStreetMap for that region; the app shows them, warns you before one and routes around them, all on the phone.
 
 ### 2.8 Things you choose to share
 
@@ -98,7 +101,7 @@ About once a day while you use Clairix, the app asks GitHub for three small sign
 
 ### 2.11 Your position, and Google Play services
 
-Clairix asks your phone for its position for the tracker scanner, navigation, an SOS and the duress phrase. On a phone with Google Play services installed, that request goes to Google's fused location provider, which works the position out from the satellites and from the Wi-Fi networks and cell towers around you. To use Wi-Fi and cell towers it sends Google their identifiers, under Google's privacy policy (https://policies.google.com/privacy), unless Google Location Accuracy is off in Android's location settings. Clairix itself sends Google nothing. On a phone without Google Play services, Clairix asks Android's own location service instead, and a position from Wi-Fi and cell towers goes to whatever location provider that phone has, if any.
+Clairix asks your phone for its position for the tracker scanner, navigation, an SOS and the duress phrase. On a phone with Google Play services installed, that request goes to Google's fused location provider, which works the position out from the satellites and from the Wi-Fi networks and cell towers around you. To use Wi-Fi and cell towers it sends Google their identifiers, under Google's privacy policy (https://policies.google.com/privacy), unless Google Location Accuracy is off in Android's location settings. Clairix itself sends Google nothing. On a phone without Google Play services, Clairix asks Android's own location service instead, and a position from Wi-Fi and cell towers goes to whatever location provider that phone has, if any. The foss build always works this way and never asks Google Play services, even where it is installed.
 
 The GPS check also asks Android for a position from Wi-Fi and cell towers, to compare with the satellites; turn "Cross-check GPS against Wi-Fi/cell position" off in Settings and it is not asked for. With "Satellite-only positioning" on in Settings, Clairix asks only the satellite receiver, asks for no Wi-Fi or cell position at all, and the cross-check is off with it.
 
@@ -118,7 +121,7 @@ In the Google Play edition you can buy Supporter through Google Play. Google han
 
 ## 4. Service providers
 
-The Clairix relay and call-relay servers run on Cloudflare, which processes this data on our behalf. Like any web host, Cloudflare's network handles your IP address when your phone connects. We use connection addresses only to limit abuse of account registration, and we do not keep them in our records.
+The Clairix relay and call-relay servers run on Cloudflare, which processes this data on our behalf. Like any web host, Cloudflare's network handles your IP address when your phone connects. We use connection addresses only to limit abuse of account registration, Supporter code redemption and operator requests, and we do not keep them in our records.
 
 HERE Technologies and TomTom supply the traffic incidents described in section 2.6. The relay asks them, with its own keys, for the incidents in the map tiles around a route; they receive those tiles and the relay's address, never your address, your number or anything else about you.
 
@@ -134,10 +137,10 @@ Clairix asks for each permission when you use the feature that needs it. Locatio
 
 In particular:
 
-- **Background location** is used only by the tracker scanner you start, to tell whether a device is moving with you. Location history stays on the device.
+- **Background location** is asked for only when you turn on Resume after reboot, so the tracker scanner can start again after the phone restarts, and is used only by that scanner, to tell whether a device is moving with you. Location history stays on the device.
 - **Camera** is used for the hidden-camera sweep and to scan a contact's pairing code. The sweep records nothing unless you press Keep a photo on a finding (see section 1).
 - **Microphone** is used during a call you place or answer, while you hold the record button for a voice note, and while the Ultrasound tool is open, when it listens for 17.5-21.5 kHz beacons. Only spectrum numbers are kept; no audio is stored or sent.
-- **Send SMS** (Clairix Full and Clairix Comms only; the Google Play edition does not ask for it) is asked for when you turn on "Also text this number", and used only to send the SOS text described in section 2.5, to the number you entered. Clairix cannot read or receive your texts.
+- **Send SMS** (Clairix Full, its foss build and Clairix Comms only; the Google Play edition does not ask for it) is asked for when you turn on "Also text this number", and used only to send the SOS text described in section 2.5, to the number you entered. Clairix cannot read or receive your texts.
 - **Access to the installed-app list** is used only by the spyware check, on the device. Nothing about your apps leaves the phone: the check matches them against a stalkerware list built into the app, and about once a day while you use Clairix it asks GitHub for a newer, signed copy of that list, which tells GitHub your IP address and that the list was asked for.
 
 ## 6. Deleting your data
@@ -157,7 +160,7 @@ Clairix is for adults; you must be 18 or older (Terms, section 2). It is not dir
 
 ## 8. Security
 
-Data in transit is protected with TLS, using only the certificate authorities built into Android, and Comms content is also end-to-end encrypted with the Olm double ratchet and sealed envelopes. Your keys, contacts, messages, groups, Comms settings, saved cards, location history, timeline, cell-tower baseline, trip records, unlock ledger and radio scanner recordings on your device are encrypted with keys held in Android's hardware-backed keystore (except recordings left by earlier versions, until you encrypt or delete them; see section 1). No system is perfectly secure, and you are responsible for keeping your device and passcode safe. Details are at https://clairix.app/security.
+Data in transit is protected with TLS, using only the certificate authorities built into Android, and Comms content is also end-to-end encrypted with the Olm double ratchet and sealed envelopes. Your keys, contacts, messages, groups, Comms settings, saved cards, location history, timeline, cell-tower baseline, trip records, unlock ledger and radio scanner recordings on your device are encrypted with keys held in the Android Keystore, in the phone's secure hardware where it has it, (except recordings left by earlier versions, until you encrypt or delete them; see section 1). No system is perfectly secure, and you are responsible for keeping your device and passcode safe. Details are at https://clairix.app/security.
 
 ## 9. Legal basis and your rights
 
