@@ -63,7 +63,7 @@ If you go ahead:
 4. **Consider discreet mode** (Settings) before using the app around anyone else. Described below.
 5. **Expect other scanners to flag it.** Clairix is installed from outside a store and holds some of the access a monitoring app wants (location, microphone, nearby devices, and device admin once the unlock ledger is on). Another app's stalkerware scanner may list it; the [support page](/support#what-clairix-looks-like-to-another-scanner-and-what-settings-shows) says exactly what it holds and what it does not.
 
-Messaging, calls, SOS to a group and the duress phrase need a Clairix number: an invite from someone already on a relay, a relay whose operator has opened registration to a set number of new people a day, or a relay of one's own. Everything else, including every check above and the app lock, works without one.
+Messaging, calls, SOS to a group and the duress phrase need a Clairix number: an invite from someone already on a relay, a relay that gives a set number a day without one (the project's relay gives up to 50), or a relay of one's own. Everything else, including every check above and the app lock, works without one.
 
 ## Acting on what it finds {#acting}
 
