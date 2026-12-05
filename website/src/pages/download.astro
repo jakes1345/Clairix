@@ -4,7 +4,7 @@ import Icon from '../components/Icon.astro';
 import PlayButton from '../components/PlayButton.astro';
 import type { IconName } from '../lib/icons';
 import { pages, PACKAGE_NAME, SECURITY_EMAIL, PLAY_LIVE, PLAY_SAME_SIGNING_KEY, GITHUB_ISSUES_URL, GITHUB_URL } from '../config/site';
-import { release, fullReleaseReady, releaseNotesUrl, sumsUrl, sigUrl, releaseSigned } from '../config/release';
+import { release, fullReleaseReady, releaseNotesUrl, sumsUrl, sigUrl, releaseSigned, otherApks } from '../config/release';
 
 // The public half of the key that signs each release's checksum list (tools/signing in the repository).
 const PUBLIC_KEY_URL = `${GITHUB_URL}/blob/main/android/asset-signing.pem`;
@@ -12,7 +12,7 @@ const PUBLIC_KEY_URL = `${GITHUB_URL}/blob/main/android/asset-signing.pem`;
 // Obtainium (https://obtainium.imranr.dev) adds an app from a link of the form obtainium://add/<source URL>.
 const OBTAINIUM_INFO_URL = 'https://obtainium.imranr.dev';
 const OBTAINIUM_ADD_URL = `obtainium://add/${GITHUB_URL}`;
-// Matches clairix-v3.0.0-beta.8.apk (Clairix Full), not clairix-comms-v….apk or the Play bundle.
+// Matches clairix-v<version>.apk (Clairix Full), not clairix-comms-v….apk, clairix-foss-v….apk or the Play bundle.
 const OBTAINIUM_APK_FILTER = 'clairix-v[^/]*\\.apk$';
 import { softwareApplication } from '../lib/schema';
 
@@ -51,15 +51,15 @@ const installOver = !PLAY_LIVE
 
 const requirements: { icon: IconName; title: string; body: string }[] = [
   { icon: 'device', title: 'Android 12 or newer.', body: 'Clairix uses platform APIs that first appeared in Android 12 (API level 31). Some checks need newer versions and say so in the app, for example screen-recording detection on Android 15.' },
-  { icon: 'bluetooth', title: 'Bluetooth Low Energy', body: 'for tracker detection and the offline mesh.' },
+  { icon: 'bluetooth', title: 'Bluetooth Low Energy', body: 'for tracker detection, the offline mesh and a paired LoRa radio.' },
   { icon: 'lens', title: 'A rear camera with a torch', body: 'for the lens-glint sweep, and a front camera for the infrared sweep.' },
   { icon: 'compass', title: 'Location', body: 'to confirm that a tracker is moving with you and to read Wi-Fi network names, as Android requires.' },
-  { icon: 'chip', title: 'Google Play services, if you have it.', body: 'Where it is installed, the tracker scanner takes its position fixes from Google’s fused location provider, and navigation and SOS position also use it, unless Satellite-only positioning is on. A phone without it, such as one running GrapheneOS or LineageOS without Google, uses Android’s own location service for the same fixes.' },
+  { icon: 'chip', title: 'Google Play services, if you have it.', body: 'Where it is installed, the tracker scanner takes its position fixes from Google’s fused location provider, and navigation and SOS position also use it, unless Satellite-only positioning is on. A phone without it, such as one running GrapheneOS or LineageOS without Google, uses Android’s own location service for the same fixes, and so does the foss build everywhere.' },
   { icon: 'nfc', title: 'An NFC reader', body: 'for NFC features.' },
   {
     icon: 'navigate',
     title: 'Memory, for offline navigation.',
-    body: 'Routing loads a whole state’s road map into the app’s memory, and how much memory Android lets one app use depends on the phone. A mid-sized state such as Ohio needs about 230 MB of it free; the largest need up to about 470 MB (Texas), more than some phones allow an app. If a map is too large for the phone, the app says so when you open it. Maps cover the United States only for now: the 50 states, DC and Puerto Rico.',
+    body: 'Routing loads a whole state’s road map into the app’s memory, and how much memory Android lets one app use depends on the phone. A mid-sized state such as Ohio needs about 230 MB of it free; the largest need up to about 470 MB (Texas), more than some phones allow an app. If a map is too large for the phone, the app says so when you open it. Maps cover the United States only for now: the 50 states, DC and Puerto Rico. A state’s offline map, which draws the map with no internet, takes from 7 MB (DC) to about 740 MB (California) of storage.',
   },
   {
     icon: 'car',
@@ -67,9 +67,14 @@ const requirements: { icon: IconName; title: string; body: string }[] = [
     body: 'a Bluetooth OBD-II adapter for engine data, and an RTL-SDR USB stick for the scanner and aircraft. The stick runs on the phone’s battery; below 15 % with no charger, Clairix stops it until the phone charges. Receiving and recording radio traffic is restricted in some places and in some vehicles; recording is off unless you turn it on.',
   },
   {
+    icon: 'tower',
+    title: 'A LoRa radio, optionally:',
+    body: 'a Meshtastic radio on its stock firmware, paired with the offline mesh, carries texts and SOS over LoRa. One running the Clairix firmware (Heltec V3 or V4, RAK4631, T-Beam) can also sweep for LoRaWAN trackers, an experimental check. Transmitting on LoRa is limited by law in some places: set the radio’s region to where you are.',
+  },
+  {
     icon: 'comms',
-    title: 'An invite, for messaging.',
-    body: 'Messaging, calls, SOS to your groups and the duress phrase need a Clairix number: an invite from someone already on Clairix, or a relay you run yourself. Everything else works without one, including the SOS text to one number and the emergency call button, once you turn them on in Settings.',
+    title: 'A Clairix number, for messaging.',
+    body: 'Messaging, calls, SOS to your groups and the duress phrase need a Clairix number: from a relay that gives numbers without an invite, an invite from someone already on Clairix, or a relay you run yourself. Everything else works without one, including the SOS text to one number and the emergency call button, once you turn them on in Settings.',
   },
 ];
 ---
@@ -234,6 +239,20 @@ const requirements: { icon: IconName; title: string; body: string }[] = [
                     Release notes
                   </a>
                 )}
+                {otherApks.length > 0 && (
+                  <div class="other-apks">
+                    <h4 class="other-apks-title">Other APKs in this release</h4>
+                    <ul class="other-apks-list">
+                      {otherApks.map((a) => (
+                        <li>
+                          <a class="text-link" href={a.url} download>{a.name}</a>
+                          <span class="muted"> · {a.about}</span>
+                          <code class="hash">{a.sha256.toLowerCase()}</code>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </>
             ) : (
               <>
@@ -280,7 +299,7 @@ Get-FileHash {apkName} -Algorithm SHA256</code></pre>
               <>
                 <p class="muted">
                   A hash published next to a file can be replaced along with it, so the checksum list is signed with the project's
-                  release key: <a class="text-link" href={sigUrl} rel="noopener">SHA256SUMS.txt.sig</a> is the signature, and the
+                  asset signing key: <a class="text-link" href={sigUrl} rel="noopener">SHA256SUMS.txt.sig</a> is the signature, and the
                   public half of the key is <a class="text-link" href={PUBLIC_KEY_URL} rel="noopener">android/asset-signing.pem</a>{' '}
                   in the repository. The signature is base64 without its trailing padding, which the first line puts back:
                 </p>
@@ -290,7 +309,7 @@ openssl pkeyutl -verify -pubin -inkey asset-signing.pem -rawin -in SHA256SUMS.tx
             ) : (
               <p class="muted">
                 A hash published next to a file can be replaced along with it. This release's checksum list is not signed; releases
-                after it carry a signature over the list from the project's release key, and this section will then say how to
+                after it carry a signature over the list from the project's asset signing key, and this section will then say how to
                 check it.
               </p>
             )
@@ -339,7 +358,7 @@ openssl pkeyutl -verify -pubin -inkey asset-signing.pem -rawin -in SHA256SUMS.tx
             </li>
             <li>
               Set <strong>Filter links by regex</strong> to <code>{OBTAINIUM_APK_FILTER}</code>, so it picks Clairix Full and not
-              Clairix Comms, the messaging-only APK in the same release.
+              Clairix Comms or the foss build, the other APKs in the same release.
             </li>
             <li>Tap Add, then install. Later releases show up in Obtainium's list as updates.</li>
           </ol>
@@ -562,6 +581,32 @@ openssl pkeyutl -verify -pubin -inkey asset-signing.pem -rawin -in SHA256SUMS.tx
     padding: 14px 16px;
     background: var(--clx-base);
     border: 1px solid var(--clx-border);
+  }
+  .other-apks {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid var(--clx-border);
+  }
+  .other-apks-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--clx-text);
+  }
+  .other-apks-list {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+  }
+  .other-apks-list .hash {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.75rem;
   }
   .verify {
     display: grid;
