@@ -20,12 +20,12 @@
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",
-    "@astrojs/sitemap": "^3.7.6",
-    "astro": "^7.4.13"
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "subset-font": "^2.9.0",
+    "subset-font": "^2.10.0",
     "typescript": "^6.0.3"
   }
 }
