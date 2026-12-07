@@ -870,7 +870,7 @@ jobs:
       # run instead, with the notes that say what it is.
       - name: Create GitHub Release
         if: steps.signing.outputs.stable == 'true'
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ steps.tag.outputs.name }}
           # The tag is made at the commit that was built and signed. Without this the
