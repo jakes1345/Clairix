@@ -6,7 +6,7 @@ plugins {
     // and fails on the API 36 android.jar (a field it does not have);
     // 2.0.0-alpha02 is the first with an API 36 layoutlib and the last that
     // runs on Java 17 (alpha04 and later need 21).
-    id("app.cash.paparazzi") version "2.0.0-alpha02" apply false
+    id("app.cash.paparazzi") version "2.0.0-alpha05.1" apply false
     id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
     id("org.cyclonedx.bom") version "3.6.1" apply false
     // The Android libraries' licences for Settings > About > Third-party
