@@ -675,7 +675,7 @@ dependencies {
 
     // Card vault — BiometricPrompt and AppCompatActivity for vault unlock
     implementation("androidx.appcompat:appcompat:1.8.0")
-    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.biometric:biometric:1.4.0")
 
     // COMMS — end-to-end encrypted messaging between Clairix apps.
     // OkHttp talks to the owner's relay (signed HTTPS and a WebSocket); JNA is
@@ -689,7 +689,7 @@ dependencies {
     // "requires ... to compile against version 37 or later"), which needs an
     // Android Gradle plugin of the 9.x line; the 8.x line stops at compileSdk 36.
     // 4.17 is the newest release this toolchain can build.
-    implementation("net.zetetic:sqlcipher-android:4.20.0")
+    implementation("net.zetetic:sqlcipher-android:4.21.0")
     // SQLCipher's database and open-helper classes implement androidx.sqlite's
     // support interfaces, which its POM lists at runtime scope only; the Kotlin
     // compiler needs them on the compile classpath to resolve the supertypes.
