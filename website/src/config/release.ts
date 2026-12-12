@@ -32,6 +32,27 @@ export const release = {
   sigUrl: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.10/SHA256SUMS.txt.sig',
 } as const;
 
+/**
+ * The release's other APKs, listed under the download with their SHA-256 (from the
+ * release's SHA256SUMS.txt). Leave the list empty when a release has none.
+ */
+export const otherApks: readonly { name: string; url: string; sha256: string; about: string }[] = [
+  {
+    name: 'Clairix Comms',
+    url: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.10/clairix-comms-v3.0.0-beta.10.apk',
+    sha256: '6396231ef4d9ddb869c290d6b6ae98f097fb0e5ea511b97e73d31dc5ff7e4e66',
+    about:
+      'Only the encrypted messages, calls, groups and SOS: no scanner, none of its permissions, no offline mesh. Installing Clairix Full over it later keeps the number, contacts and messages.',
+  },
+  {
+    name: 'Clairix Full, foss build',
+    url: 'https://github.com/jakes1345/Clairix/releases/download/v3.0.0-beta.10/clairix-foss-v3.0.0-beta.10.apk',
+    sha256: '7505831c6ed3032604b1a29d4797134420f39bb614bbbe7ff2393b280d2c3e2a',
+    about:
+      'Clairix Full built without Google Play services or Firebase, so positions come from Android’s own location service. It is the build meant for F-Droid, signed with the same key, so either installs over the other; its update notice points to F-Droid, where Clairix is not listed yet.',
+  },
+].filter((a) => /^https:\/\/\S+$/.test(a.url) && /^[a-f0-9]{64}$/i.test(a.sha256));
+
 export const funding = {
   /** Open Collective page, e.g. "https://opencollective.com/clairix". */
   openCollectiveUrl: '',

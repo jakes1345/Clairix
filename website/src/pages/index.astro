@@ -46,7 +46,7 @@ const comms: { icon: IconName; title: string; body: string }[] = [
   {
     icon: 'bluetooth',
     title: 'When the network is down.',
-    body: 'With the offline mesh on, texts and SOS travel phone to phone over Bluetooth until one reaches the person they are for.',
+    body: 'With the offline mesh on, texts and SOS travel phone to phone over Bluetooth, or kilometres over LoRa through a paired Meshtastic radio, until one reaches the person they are for.',
   },
 ];
 
@@ -84,7 +84,7 @@ const detection: DetectCard[] = [
     id: 'networks',
     icon: 'tower',
     title: 'Fake networks, towers and GPS',
-    body: 'A test that catches hotspots answering to any name, a learned baseline for the cell towers around you, and checks for GPS spoofing, 2G and VPN leaks.',
+    body: 'A test that catches hotspots answering to any name, a learned baseline for the cell towers around you, and checks for GPS spoofing, 2G and VPN leaks, and the attack tools people carry, such as a Flipper Zero.',
     limit: 'No phone can prove a tower is fake: you get indicators and a score, never a verdict.',
   },
 ];
@@ -119,8 +119,8 @@ const emergency: { icon: IconName; title: string; body: string }[] = [
 const trust: { icon: IconName; title: string; body: string }[] = [
   { icon: 'ban', title: 'No ads. No analytics. No trackers.', body: 'There is no advertising SDK, analytics SDK or crash reporter in the app. We cannot see how you use it.' },
   { icon: 'device', title: 'What it finds stays on your phone.', body: 'Bluetooth, Wi-Fi, cellular and NFC scan results, your timeline, your location history, your app list and your unlock ledger are never uploaded. Android backups are turned off for Clairix.' },
-  { icon: 'eye', title: 'The exceptions are named.', body: 'Messages pass through your relay as sealed envelopes, and on to your contact’s relay when it is another one, or phone to phone over Bluetooth with the offline mesh on. Map tiles come from OpenStreetMap. SOS alerts carry your location, end-to-end encrypted, to the people in your groups. Every destination, and what it can see, is listed on the <a class="text-link" href="/security">security page</a>.' },
-  { icon: 'key', title: 'Standard cryptography.', body: 'vodozemac, the audited implementation of the Olm double ratchet. X25519, HKDF-SHA256 and ChaCha20-Poly1305 for sealed envelopes, blind tokens to RFC 9497, Ed25519 signatures instead of passwords, and keys in Android’s hardware-backed keystore.' },
+  { icon: 'eye', title: 'The exceptions are named.', body: 'Messages pass through your relay as sealed envelopes, and on to your contact’s relay when it is another one, or phone to phone over Bluetooth or a paired LoRa radio with the offline mesh on. Without a state’s offline map installed, map tiles come from OpenStreetMap. SOS alerts carry your location, end-to-end encrypted, to the people in your groups. Every destination, and what it can see, is listed on the <a class="text-link" href="/security">security page</a>.' },
+  { icon: 'key', title: 'Standard cryptography.', body: 'vodozemac, the audited implementation of the Olm double ratchet. X25519, HKDF-SHA256 and ChaCha20-Poly1305 for sealed envelopes, blind tokens to RFC 9497, Ed25519 signatures instead of passwords, and keys in the Android Keystore, held in the phone’s secure hardware where it has it.' },
   { icon: 'doc', title: 'Open source, and checked against its source.', body: 'Clairix is free software under the GNU GPL version 3. Every release is rebuilt from its source on a separate machine and must match what was published. The <a class="text-link" href="https://github.com/jakes1345/Clairix/tree/main/docs/audit">audit pack</a> sets out the threat model for independent reviewers.' },
   { icon: 'gauge', title: 'Open about limits.', body: 'Every feature says what it cannot do. Detection is a strong aid, not a guarantee, and Clairix has not yet had an independent audit.' },
 ];
@@ -132,8 +132,8 @@ const faqs: { q: string; a: string }[] = [
   { q: 'Is Clairix open source?', a: 'Yes. The app, the relay and the encryption library are free software under the GNU GPL version 3, and the source is on <a href="https://github.com/jakes1345/Clairix">GitHub</a>. Every release is rebuilt from its source and compared with what was published.' },
   { q: 'Can Clairix find every hidden camera?', a: 'No. The optical sweep finds a camera when its lens has line of sight to you and you can point the phone at it. It cannot see a camera behind a solid surface, a camera pointing away from you, or one hidden where you did not look. The network checks find cameras that serve video or a camera web page on the venue’s Wi-Fi, or are still in setup mode; most consumer cameras talk only to their maker’s cloud and are invisible to them, and a network that hides guests from each other hides every camera on it. Cameras that only record to a memory card, and analogue wireless cameras, transmit nothing a phone’s radios can hear.' },
   { q: 'Will it alert me every time an AirTag is nearby?', a: 'No. A tracker in the next apartment or a stranger’s bag on the train is not a threat and would train you to ignore alerts. Clairix only confirms a tracker as following you after it has been heard with you, more than once, at places far apart over real time, and only when your own position shows you travelled between them. Devices that are merely around are listed quietly, without an alarm, and any other device that does travel with you is reported once, when the journey ends, as travelling with you rather than as a tracker.' },
-  { q: 'Does Clairix track my location?', a: 'The tracker scanner uses your location to tell whether a device is moving with you, and your location history and GPS track stay on your phone; they are never sent. Your position, or the area around it, leaves the phone in these cases: when you press SOS or type your duress phrase (end-to-end encrypted, to the members of your groups; and, only if you turn on "Also text this number", as an unencrypted text to that one number, never for the duress phrase); with Comms set up and "Share traffic data" on (the default), as anonymous speed samples with road-segment positions while you navigate, and as the box around the route you drive or look at, which the relay passes to HERE and TomTom for incidents; the roads of the routes you look at, for their usual speeds; incident reports you make; the map tiles you view; and an online address search, only when you choose one. Where your phone works a position out from Wi-Fi and cell towers, Google Play services or the phone’s own location service sends those identifiers to its provider, unless Satellite-only positioning is on. <a href="/security#egress">Every destination.</a>' },
-  { q: 'Why does it need so many permissions?', a: 'Because the threats live in different radios. Bluetooth for trackers and the offline mesh, location to confirm movement and check GPS, camera for the lens sweep, Wi-Fi for fake hotspots, phone state for cell towers, microphone for calls and the ultrasound check. Each permission is asked for only when you open the feature that needs it, and you can skip scanning entirely and use Clairix just to talk.' },
+  { q: 'Does Clairix track my location?', a: 'The tracker scanner uses your location to tell whether a device is moving with you, and your location history and GPS track stay on your phone; they are never sent. Your position, or the area around it, leaves the phone in these cases: when you press SOS or type your duress phrase (end-to-end encrypted, to the members of your groups; and, only if you turn on "Also text this number", as an unencrypted text to that one number, never for the duress phrase); with Comms set up and "Share traffic data" on (the default), as anonymous speed samples with road-segment positions while you navigate, and as the box around the route you drive or look at, which the relay passes to HERE and TomTom for incidents; the roads of the routes you look at, for their usual speeds; incident reports you make; the map tiles you view, unless a state’s offline map is installed; and an online address search, only when you choose one. Where your phone works a position out from Wi-Fi and cell towers, Google Play services (never in the foss build) or the phone’s own location service sends those identifiers to its provider, unless Satellite-only positioning is on. <a href="/security#egress">Every destination.</a>' },
+  { q: 'Why does it need so many permissions?', a: 'Because the threats live in different radios. Bluetooth for trackers, the offline mesh and a paired LoRa radio, location to confirm movement and check GPS, camera for the lens sweep, Wi-Fi for fake hotspots, phone state for cell towers, microphone for calls and the ultrasound check. Each permission is asked for only when you open the feature that needs it, and you can skip scanning entirely and use Clairix just to talk.' },
   { q: 'Is Clairix free?', a: 'Yes. Every safety feature is free and always will be. An optional Clairix Supporter tier covers what the relay costs for people who send a lot of photos and videos, and organisations can buy codes to hand out.' },
   { q: 'Does Clairix work on iPhone?', a: 'No. Clairix is built for Android 12 and newer. Much of what it does, such as scanning for Bluetooth trackers in the background or inspecting installed apps, is not possible for third-party apps on iOS.' },
   { q: 'Is Clairix a replacement for calling for help?', a: 'No. If you believe you are in danger, contact local emergency services. Clairix is a private channel to the people you trust and a detection aid.' },
@@ -169,7 +169,7 @@ const jsonLd = [softwareApplication, faqPage(faqs.map((f) => ({ q: f.q, a: toPla
         </div>
         <p class="hero-fine">
           Free and open source. No ads, no phone number, no account to start. Messaging, calls, SOS to your groups and the duress phrase need
-          an invite from someone already on Clairix, or your own relay. Android 12 or newer.
+          a Clairix number: from an invite, a relay that gives numbers without one, or your own relay. Android 12 or newer.
         </p>
       </div>
       <div class="hero-art">
@@ -245,8 +245,7 @@ const jsonLd = [softwareApplication, faqPage(faqs.map((f) => ({ q: f.q, a: toPla
           <h2 id="detection-title" class="display h2">Find what’s watching you<em>.</em></h2>
         </div>
         <p class="lede">
-          Checks that use the radios and sensors your phone already has, run only when you start them, and say plainly what
-          they cannot find.
+          Checks that use the radios and sensors your phone already has, and say plainly what they cannot find.
         </p>
       </div>
       <div class="detect">
