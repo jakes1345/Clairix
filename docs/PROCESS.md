@@ -174,16 +174,19 @@ of them is a feature.
       shows in its relay list.
 - [ ] **Privacy policy and terms dated again.** Beta 10's relay keeps, for a
       number made without an invite, the day its first two weeks end. The
-      pages say so; their "Effective" date is still 1 November 2026. The
-      signed copy of the legal-process page in the `keys` release is signed
-      again with them.
+      pages say so, and since 5 December 2026 their "Effective" date says so
+      too. Left: the signed copy of the legal-process page, published with
+      `KEYS.md` as the `keys` release by running keys.yml by hand from main.
+      There is no `keys` release yet, so this is its first run, not a second.
 - [ ] **The relay deployed from main** with Beta 10's code: open
       registration, the two-week limits and the per-domain federation limit.
-- [ ] **Release notes for an RC.** release.yml calls every pre-release "a
-      beta"; an RC should say it is a candidate for 3.0.0.
-- [ ] **F-Droid draft.** `UpdateCheckMode` in `docs/fdroid/app.clairix.yml`
-      matches only `-beta.N` tags; it has to match `-rc.N` and plain `vX.Y.Z`
-      before an RC or 3.0.0 is submitted.
+- [x] **Release notes for an RC.** release.yml called every pre-release "a
+      beta"; a `-rc.N` tag's notes now say it is a release candidate, that
+      only fixes go in, and that 3.0.0 is built from the same code after a
+      week with no bug that holds it back.
+- [x] **F-Droid draft.** `UpdateCheckMode` in `docs/fdroid/app.clairix.yml`
+      matched only `-beta.N` tags (and plain `vX.Y.Z`); it now matches
+      `-rc.N` too.
 - [ ] **Supporter codes.** The website says organisations can buy them;
       either publish how, or take the line off the site.
 
