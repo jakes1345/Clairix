@@ -188,7 +188,7 @@ jobs:
           fi
           case "$NAME" in
             v[0-9]*) ;;
-            *) echo "::error::'$NAME' is not a release tag (expected vX.Y.Z or vX.Y.Z-beta.N)"; exit 1 ;;
+            *) echo "::error::'$NAME' is not a release tag (expected vX.Y.Z, vX.Y.Z-beta.N or vX.Y.Z-rc.N)"; exit 1 ;;
           esac
           case "$NAME" in
             *-alpha*|*-beta*|*-rc*) PRERELEASE=true ;;
@@ -461,10 +461,23 @@ jobs:
           {
             echo "## Clairix ${PRETTY}"
             echo
+            # A release candidate is a pre-release too, but not a test of new things:
+            # docs/PROCESS.md, "The road to 3.0.0".
             if [ "$PRERELEASE" = "true" ]; then
-              echo "This is a **beta**: a public test of Clairix 3.0. It is meant for people"
-              echo "who are happy to try new things and tell us what breaks. Keep your current"
-              echo "version if you rely on Clairix every day and don't want surprises."
+              case "$VERSION" in
+                *-rc.*)
+                  FINAL="${VERSION%%-*}"
+                  echo "This is a **release candidate** for Clairix ${FINAL}: no more features go in,"
+                  echo "only fixes. If it has been out a week and nobody has found a bug that should"
+                  echo "hold ${FINAL} back, ${FINAL} is built from the same code. Please install it and"
+                  echo "tell us what breaks."
+                  ;;
+                *)
+                  echo "This is a **beta**: a public test of Clairix 3.0. It is meant for people"
+                  echo "who are happy to try new things and tell us what breaks. Keep your current"
+                  echo "version if you rely on Clairix every day and don't want surprises."
+                  ;;
+              esac
               echo
             fi
             echo "### What's new in Beta 10: maps without the internet, messages over LoRa, and the attack tools people carry"
