@@ -154,9 +154,21 @@ one is left open, not closed, and says so.
 | `v3.1.0` | The next features, from branches held during the freeze | Release, or a 3.1.0 beta first if it is large |
 
 `versionCode` goes up by one for every tag, betas and RCs included, as it
-does now. Each tag still gets its `changelogs/<versionCode>.txt`, its section
-in release.yml's notes, `relays/latest.json` and the F-Droid draft (as in
-the commit that prepared Beta 10).
+does now, with one jump: the first tag of a new minor version (3.1.0's first
+beta, RC or the release itself) takes the next multiple of 100, so 100 for
+3.1 and 200 for 3.2. The codes it skips are for fixes to the version before
+that are released after it (SECURITY.md, "What is supported"). Such a fix
+takes the code after the newest release of its own line, so a 3.0.x
+released after 3.1.0 ranks above every 3.0.x and below 3.1.0, and no phone
+or F-Droid offers it to someone on 3.1. The Release workflow checks a tag's
+`versionCode` against the published releases before it builds anything
+(`.github/scripts/version_code_check.py`).
+
+Each tag still gets its `changelogs/<versionCode>.txt`, its section in
+release.yml's notes, `relays/latest.json` and the F-Droid draft (as in the
+commit that prepared Beta 10). A fix to an older line is the exception: it
+gets its changelog and its notes, but `relays/latest.json` and the F-Droid
+draft go on naming the newest version.
 
 ### Before 3.0.0 RC 1
 
