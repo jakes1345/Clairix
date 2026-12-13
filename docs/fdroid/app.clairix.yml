@@ -100,6 +100,6 @@ AllowedAPKSigningKeys: 'MAINTAINER: release certificate SHA-256 goes here'
 # `AutoUpdateMode: Version` lets F-Droid pick up each new tag by itself, which shortens
 # the time an F-Droid install lags behind a release (docs/DISTRIBUTION.md, "F-Droid").
 AutoUpdateMode: None
-UpdateCheckMode: Tags ^v[0-9.]+(-beta\.[0-9]+)?$
+UpdateCheckMode: Tags ^v[0-9.]+(-(beta|rc)\.[0-9]+)?$
 CurrentVersion: 3.0.0-beta.10
 CurrentVersionCode: 30
