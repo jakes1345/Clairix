@@ -412,8 +412,8 @@ android {
         // downloaded maps, work zones and release checksums against. Empty in
         // a checkout that has not run keygen; a release build refuses that below.
         buildConfigField("String", "ASSET_PUBKEY", "\"$assetPublicKey\"")
-        versionCode = 30
-        versionName = "3.0.0-beta.10"
+        versionCode = 31
+        versionName = "3.0.0-rc.1"
         // The emulator smoke test (src/androidTest, run by .github/workflows/emulator.yml).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

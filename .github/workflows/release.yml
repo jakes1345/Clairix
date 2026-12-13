@@ -36,7 +36,7 @@ on:
       tag:
         description: 'Release tag (e.g. v3.0.0-beta.1)'
         required: true
-        default: 'v3.0.0-beta.10'
+        default: 'v3.0.0-rc.1'
       allow_throwaway_key:
         description: 'Build without ANDROID_KEYSTORE_BASE64, signing with a throwaway key. The files are kept as a workflow artifact only; no GitHub release is published.'
         type: boolean
@@ -493,7 +493,35 @@ jobs:
               esac
               echo
             fi
-            echo "### What's new in Beta 10: maps without the internet, messages over LoRa, and the attack tools people carry"
+            echo "### What's new in Release Candidate 1: the last features before 3.0.0"
+            echo
+            echo "Release Candidate 1 is Beta 10 with what reached the code after Beta 10 was built."
+            echo
+            echo "- **Phone check: apps with your location.** (Not in Clairix Comms.) Phone check →"
+            echo "  Health lists the apps you installed that can read where the phone is, all the"
+            echo "  time or while in use, and which of them can also read the advertising ID. It asks"
+            echo "  you to look at each app that has it all the time, then stays quiet until another"
+            echo "  app gets it. Apps that came with the phone are left out."
+            echo "- **Phone check: last restart.** Days since the phone was switched on, and a"
+            echo "  reminder after a week: spyware put on by an exploit often lives only in memory and"
+            echo "  is gone after a restart. A restart does not remove an installed app."
+            echo "- **Before a border.** A page in the Comms menu shows how Clairix's passcode, duress"
+            echo "  code, wrong-passcode limit, biometric unlock, recovery file, discreet mode, the"
+            echo "  phone's screen lock and the unlock ledger are set, and lists what only you can do"
+            echo "  before a checkpoint. It gives no legal advice and records nothing."
+            echo "- **Test a Faraday bag.** (Not in Clairix Comms.) The phone listens for 20 seconds,"
+            echo "  buzzes, goes into the bag, listens for 45 more and buzzes long. It then says, for"
+            echo "  the mobile network, Wi-Fi, Bluetooth and satellites, whether the bag blocked what it"
+            echo "  heard outside, weakened it by 20 dB or more, or let it through. A radio that heard"
+            echo "  nothing outside is \"not tested\", never \"blocked\"."
+            echo "- **Tyre sensors on the radio stick.** Drive → Radio → Tyre sensors listens with the"
+            echo "  RTL-SDR stick on 315 MHz or 433.92 MHz, where most factory tyre-pressure sensors"
+            echo "  broadcast a fixed ID, and lists each one heard: ID, pressure, temperature, how"
+            echo "  often and how long ago. The list is kept in memory only. (Not in Clairix Comms.)"
+            echo "- **Underneath:** Kotlin 2.4, kotlinx.coroutines 1.11, CameraX 1.7 and SQLCipher 4.20"
+            echo "  (the library that encrypts Clairix's database). Beta 10 was built without them."
+            echo
+            echo "### What was new in Beta 10: maps without the internet, messages over LoRa, and the attack tools people carry"
             echo
             echo "- **Offline maps for every US state.** In Drive, each state you have installed now"
             echo "  offers an **Offline map** download: a signed vector map of the whole state, from"
