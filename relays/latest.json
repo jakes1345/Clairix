@@ -1,9 +1,9 @@
 {
   "type": "clairix-latest",
   "version": 1,
-  "issued": 1796132316,
-  "versionCode": 30,
-  "versionName": "3.0.0-beta.10",
+  "issued": 1797190116,
+  "versionCode": 31,
+  "versionName": "3.0.0-rc.1",
   "minSafeVersionCode": 27,
-  "notes": "Beta 10 adds offline maps for every US state and messages over a Meshtastic radio. Before Beta 7, a crafted link could take over a verified contact."
+  "notes": "Release Candidate 1: from here only fixes go in before 3.0.0. Adds a border checklist and a Faraday bag test. Before Beta 7, a crafted link could take over a verified contact."
 }

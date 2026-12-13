@@ -1,0 +1,7 @@
+3.0.0 Release Candidate 1
+- No new features before 3.0.0 from here, only fixes. Tell us what breaks.
+- Phone check shows apps that can read your location, and days since a restart.
+- Before a border: how Clairix's protections are set, and what only you can do.
+- Test a Faraday bag: does it really block the phone's radios?
+- Drive lists the tyre-pressure sensors an RTL-SDR stick hears.
+- Newer Kotlin, CameraX and SQLCipher underneath.

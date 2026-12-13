@@ -58,9 +58,9 @@ Builds:
   # versionName and versionCode must be those of android/app/build.gradle.kts at the
   # tag built. v3.0.0-beta.9 was the first tag with the foss flavour; the submission
   # starts from the newest release, so this entry is the latest tag.
-  - versionName: 3.0.0-beta.10
-    versionCode: 30
-    commit: v3.0.0-beta.10
+  - versionName: 3.0.0-rc.1
+    versionCode: 31
+    commit: v3.0.0-rc.1
     subdir: android/app
     sudo:
       - apt-get update
@@ -101,5 +101,5 @@ AllowedAPKSigningKeys: 'MAINTAINER: release certificate SHA-256 goes here'
 # the time an F-Droid install lags behind a release (docs/DISTRIBUTION.md, "F-Droid").
 AutoUpdateMode: None
 UpdateCheckMode: Tags ^v[0-9.]+(-(beta|rc)\.[0-9]+)?$
-CurrentVersion: 3.0.0-beta.10
-CurrentVersionCode: 30
+CurrentVersion: 3.0.0-rc.1
+CurrentVersionCode: 31
