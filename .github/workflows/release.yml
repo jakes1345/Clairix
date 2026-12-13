@@ -205,6 +205,19 @@ jobs:
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
           echo "Releasing $NAME from $GITHUB_SHA (pre-release: $PRERELEASE)"
 
+      # Phones and F-Droid take the higher versionCode as the newer app, so a tag's code
+      # has to sit in version order among the releases already published: above every
+      # older version's, below every newer one's. That matters for a fix to the previous
+      # minor version released after the next one (SECURITY.md, "What is supported"), and
+      # for the first tag of a new minor version, which takes the next multiple of 100 to
+      # leave room for such fixes (docs/PROCESS.md, "Versions"). Checked before anything
+      # is built or signed.
+      - name: Check the versionCode against the published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
+        run: python3 .github/scripts/version_code_check.py --tag "$TAG" --gradle android/app/build.gradle.kts --repo "$GITHUB_REPOSITORY"
+
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -878,6 +891,37 @@ jobs:
             fi
           } > "$RUNNER_TEMP/notes.md"
 
+      # GitHub marks every new non-prerelease Latest unless told otherwise. A fix
+      # for the previous minor version, released after the next one (a 3.0.x after
+      # 3.1.0, SECURITY.md "What is supported"), must not take Latest from it, or
+      # the releases page and anything that reads /releases/latest point people
+      # back to the older line. Latest goes to this tag only when no stable
+      # release already published is higher; a pre-release is never Latest.
+      - name: Decide whether this release is Latest
+        id: latest
+        if: steps.signing.outputs.stable == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
+          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            echo "make_latest=false" >> "$GITHUB_OUTPUT"
+            echo "$TAG is a pre-release: not Latest"
+            exit 0
+          fi
+          # A failed lookup fails the step: guessing Latest is what this step is here to stop.
+          STABLE=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.draft | not) | select(.prerelease | not) | .tag_name')
+          HIGHEST=$(printf '%s\n' "$STABLE" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
+          if [ -z "$HIGHEST" ] || [ "$(printf '%s\n%s\n' "$HIGHEST" "$TAG" | sort -V | tail -1)" = "$TAG" ]; then
+            echo "make_latest=true" >> "$GITHUB_OUTPUT"
+            echo "$TAG is Latest (highest stable release so far: ${HIGHEST:-none})"
+          else
+            echo "make_latest=false" >> "$GITHUB_OUTPUT"
+            echo "$TAG is not Latest: $HIGHEST is higher"
+          fi
+
       # Only files signed with the release key are attached to a release: a
       # throwaway-signed build (allow_throwaway_key) is kept as an artifact of this
       # run instead, with the notes that say what it is.
@@ -906,6 +950,7 @@ jobs:
             android/app/build/outputs/release-files/SHA256SUMS.txt.sig
           draft: false
           prerelease: ${{ steps.tag.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.latest.outputs.make_latest }}
 
       - name: Keep the throwaway-signed build as a workflow artifact
         if: steps.signing.outputs.stable != 'true'

@@ -154,9 +154,21 @@ one is left open, not closed, and says so.
 | `v3.1.0` | The next features, from branches held during the freeze | Release, or a 3.1.0 beta first if it is large |
 
 `versionCode` goes up by one for every tag, betas and RCs included, as it
-does now. Each tag still gets its `changelogs/<versionCode>.txt`, its section
-in release.yml's notes, `relays/latest.json` and the F-Droid draft (as in
-the commit that prepared Beta 10).
+does now, with one jump: the first tag of a new minor version (3.1.0's first
+beta, RC or the release itself) takes the next multiple of 100, so 100 for
+3.1 and 200 for 3.2. The codes it skips are for fixes to the version before
+that are released after it (SECURITY.md, "What is supported"). Such a fix
+takes the code after the newest release of its own line, so a 3.0.x
+released after 3.1.0 ranks above every 3.0.x and below 3.1.0, and no phone
+or F-Droid offers it to someone on 3.1. The Release workflow checks a tag's
+`versionCode` against the published releases before it builds anything
+(`.github/scripts/version_code_check.py`).
+
+Each tag still gets its `changelogs/<versionCode>.txt`, its section in
+release.yml's notes, `relays/latest.json` and the F-Droid draft (as in the
+commit that prepared Beta 10). A fix to an older line is the exception: it
+gets its changelog and its notes, but `relays/latest.json` and the F-Droid
+draft go on naming the newest version.
 
 ### Before 3.0.0 RC 1
 
@@ -188,8 +200,10 @@ of them is a feature.
 - [x] **F-Droid draft.** `UpdateCheckMode` in `docs/fdroid/app.clairix.yml`
       matched only `-beta.N` tags (and plain `vX.Y.Z`); it now matches
       `-rc.N` too.
-- [ ] **Supporter codes.** The website says organisations can buy them;
-      either publish how, or take the line off the site.
+- [x] **Supporter codes.** The website said organisations can buy them,
+      with no way to do it; the home page and the press page no longer say
+      so. Redeeming a code someone gave you still works and is still
+      described in the terms and privacy policy.
 
 ### Not blocking 3.0.0
 
@@ -207,7 +221,7 @@ of them is a feature.
 - [ ] An RC has been out for at least a week and nobody has reported a bug
       that loses data, leaks something, crashes on start or stops messages.
 - [ ] Every item above is ticked.
-- [ ] `SECURITY.md` says which version is supported once 3.0.0 is out.
+- [x] `SECURITY.md` says which version is supported once 3.0.0 is out.
 
 ## Signing keys
 

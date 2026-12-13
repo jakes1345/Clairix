@@ -31,7 +31,7 @@ Clairix is free to use and requires Android 12 or newer.
 | **Platform** | Android 12 and newer |
 | **Distribution** | Direct APK from clairix.app and GitHub Releases (public beta), package `app.clairix`, including a build without Google Play services made for F-Droid (not listed there yet); a Google Play edition is in preparation |
 | **Current version** | 3.0.0 Beta 10 |
-| **Price** | Free. Every safety feature, always. Optional Clairix Supporter covers relay costs (larger photos and videos, more messages an hour); organisations can buy codes to hand out. |
+| **Price** | Free. Every safety feature, always. Optional Clairix Supporter covers relay costs (larger photos and videos, more messages an hour). |
 | **Developer** | Clairix, an independent project |
 | **Category** | Tools / personal security |
 | **Languages** | English |
