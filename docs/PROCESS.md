@@ -208,7 +208,7 @@ of them is a feature.
 - [ ] An RC has been out for at least a week and nobody has reported a bug
       that loses data, leaks something, crashes on start or stops messages.
 - [ ] Every item above is ticked.
-- [ ] `SECURITY.md` says which version is supported once 3.0.0 is out.
+- [x] `SECURITY.md` says which version is supported once 3.0.0 is out.
 
 ## Signing keys
 
