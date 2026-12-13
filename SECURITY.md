@@ -71,8 +71,10 @@ older versions; the date is two months after Beta 7 and Beta 8 were published.
 
 ## What is supported
 
-Only the newest version, and `main`. Fixes are not backported: a fix ships in
-the next version, and the way to get it is to update.
+The newest version and `main`; and for three months after a new minor version
+(3.1.0, 3.2.0, ...) is published, the newest release of the one before it, for
+security fixes only. Otherwise fixes are not backported: a fix ships in the
+next version, and the way to get it is to update.
 
 | Version | Supported |
 |---|---|
@@ -82,10 +84,13 @@ the next version, and the way to get it is to update.
 | `main` | Yes |
 
 When 3.1.0 is published, the newest 3.1.x takes the place of 3.0.x in this
-table, and 3.0.x gets no more fixes. The newest version is always the one
-marked Latest on the
-[releases page](https://github.com/jakes1345/Clairix/releases), or for
-betas and release candidates the newest pre-release.
+table. The newest 3.0.x stays supported for three more months, for security
+fixes only: a fix for a flaw that also affects 3.0.x ships as a 3.0.x release
+too, built from a `release/v3.0` branch. After those three months 3.0.x gets no
+more fixes. Each later minor version works the same way. The newest version is
+always the one marked Latest on the
+[releases page](https://github.com/jakes1345/Clairix/releases), or for betas
+and release candidates the newest pre-release.
 
 ## In scope
 
