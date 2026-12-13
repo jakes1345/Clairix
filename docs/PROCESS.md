@@ -187,8 +187,10 @@ of them is a feature.
 - [x] **F-Droid draft.** `UpdateCheckMode` in `docs/fdroid/app.clairix.yml`
       matched only `-beta.N` tags (and plain `vX.Y.Z`); it now matches
       `-rc.N` too.
-- [ ] **Supporter codes.** The website says organisations can buy them;
-      either publish how, or take the line off the site.
+- [x] **Supporter codes.** The website said organisations can buy them,
+      with no way to do it; the home page and the press page no longer say
+      so. Redeeming a code someone gave you still works and is still
+      described in the terms and privacy policy.
 
 ### Not blocking 3.0.0
 
