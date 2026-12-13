@@ -19,15 +19,17 @@ evidence files names the entitlement API.
 
 Clairix has no linked devices, so there is no device limit to lift.
 
-Supporter comes three ways: a code an organisation handed out (a shelter buys
-a batch and gives one to each person it helps), a code the project gave
-someone, or a purchase in the Google Play edition. A code needs no account, no
-card and no email.
+Supporter comes three ways: a code an organisation handed out (a relay's
+operator mints a batch for a shelter, which gives one to each person it
+helps), a code the project gave someone, or a purchase in the Google Play
+edition. A code needs no account, no card and no email. The project does not
+sell codes; how an organisation gets a batch is between it and the relay's
+operator.
 
 ## The requirement
 
-The relay must not be able to link a redeemed code, or the organisation that
-bought it, to the Clairix number that redeemed it, or to that phone's later
+The relay must not be able to link a redeemed code, or the organisation it
+was given to, to the Clairix number that redeemed it, or to that phone's later
 traffic. A Play purchase must not be linkable to the number either.
 
 ## The design
