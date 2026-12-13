@@ -86,8 +86,8 @@ next version, and the way to get it is to update.
 When 3.1.0 is published, the newest 3.1.x takes the place of 3.0.x in this
 table. The newest 3.0.x stays supported for three more months, for security
 fixes only: a fix for a flaw that also affects 3.0.x ships as a 3.0.x release
-too, built from a `release/v3.0` branch. After those three months 3.0.x gets no
-more fixes. Each later minor version works the same way. The newest version is
+too, built from the newest 3.0.x with only that fix added. After those three
+months 3.0.x gets no more fixes. Each later minor version works the same way. The newest version is
 always the one marked Latest on the
 [releases page](https://github.com/jakes1345/Clairix/releases), or for betas
 and release candidates the newest pre-release.
