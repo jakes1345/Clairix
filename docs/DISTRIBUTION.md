@@ -33,6 +33,8 @@ IzzyOnDroid and fastlane read:
   `android/app/src/test/snapshots/images` (the scan hub, trackers, phone check,
   Wi-Fi, cell towers, Comms setup, the duress phrase and the lock screen). They
   are the app's own screens drawn from test data, not photos of a phone.
+  `python3 .github/scripts/store_screenshots.py --copy` copies them; the gate
+  fails a pull request that records one of those screens again without it.
 
 **With every release:** add `changelogs/<versionCode>.txt` for the new
 `versionCode` in `android/app/build.gradle.kts` (30 is 3.0.0 Beta 10), and copy
