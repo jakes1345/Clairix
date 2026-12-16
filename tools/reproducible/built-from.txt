@@ -3,8 +3,9 @@
 # here instead of the tag, and only if that commit is on the release's own
 # release/<tag> branch. One line each: <tag> <full commit hash>.
 #
-# Beta 10 was built at 8ac66d3 on release/v3.0.0-beta.10, but the release
-# workflow then made its tag at main's newest commit, a32e198, which also held
-# #118 and #119 that the release was built without. #123 fixed the workflow so
-# later tags are made at the commit that was built; tags are not moved.
-v3.0.0-beta.10 8ac66d3ed6cfc88d4c9d5a905971959706f9efeb
+# No release is listed. Beta 10 was until 16 December 2026: it was built at
+# 8ac66d3 on release/v3.0.0-beta.10, but the release workflow made its tag at
+# main's newest commit, a32e198, which also held #118 and #119 that the
+# release was built without. #123 fixed the workflow so later tags are made at
+# the commit that was built, and the v3.0.0-beta.10 tag was then moved to
+# 8ac66d3, so Beta 10 is rebuilt from its tag like every other release.

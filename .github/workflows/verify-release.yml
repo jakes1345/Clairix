@@ -72,7 +72,7 @@ jobs:
 
       # The source is the tag, unless tools/reproducible/built-from.txt names the
       # commit a release was really built at because its tag was made elsewhere
-      # (Beta 10). A listed commit must be on that release's own release/<tag>
+      # (none today; Beta 10 was, until its tag was moved). A listed commit must be on that release's own release/<tag>
       # branch, so the list can only point a release at the branch it was cut from.
       - name: Choose the source
         id: source
