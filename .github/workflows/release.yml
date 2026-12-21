@@ -124,10 +124,10 @@ jobs:
           mv comms-crypto/comms-crypto.cdx.json sbom/
 
       - name: Validate the Gradle wrapper
-        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # Resolves the release classpath; nothing is compiled.
       - name: Bill of materials of the app's libraries
@@ -251,10 +251,10 @@ jobs:
       # The wrapper jar is checked against Gradle's published checksums and
       # the build goes through the wrapper, as in android.yml.
       - name: Validate the Gradle wrapper
-        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Test the crypto crate
         working-directory: comms-crypto
@@ -927,7 +927,7 @@ jobs:
       # run instead, with the notes that say what it is.
       - name: Create GitHub Release
         if: steps.signing.outputs.stable == 'true'
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ steps.tag.outputs.name }}
           # The tag is made at the commit that was built and signed. Without this the
