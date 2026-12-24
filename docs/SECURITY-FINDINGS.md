@@ -280,6 +280,13 @@ twice on two machines in CI, which fails unless the two builds agree.
     miniflare also pins `ws` 8.21.0 (GHSA-37g9-w4hg-h9qr, memory exhaustion
     from unbounded pong replies, fixed in 8.23.0), still so in wrangler 4.170.0;
     an override takes 8.23.1 until a wrangler update carries it.
+    The website's build tools had the same problem in December 2026: Astro
+    brings in `svgo`, whose newest release (4.1.0) still takes `domutils` 3 and
+    `css-what` 7 (GHSA-42h4-gpjh-8xhf and others: deeply nested input exhausts
+    the CPU or the call stack). `overrides` in `website/package.json` take
+    `css-select` 7.0.0, `css-what` 8.1.0 and `domutils` 4.1.2 until an svgo
+    update carries them. The site never ran that code: Astro loads svgo only
+    when its SVG optimizer is configured, and ours is not.
 
 ## Crypto crate and relay logic
 
