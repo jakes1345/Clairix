@@ -1,7 +1,7 @@
 {
   "type": "clairix-relay-list",
   "version": 1,
-  "issued": 1792986900,
+  "issued": 1797125101,
   "relays": [
     {
       "url": "https://clairix-relay.bigjacob710.workers.dev",
@@ -10,7 +10,7 @@
       "host": "Cloudflare (US company)",
       "operator": "The Clairix project",
       "key": "GLUhTA3fRJ9ZtWhmHLHtG4kXG4Ycf8YhtWFA7n6wZZg=",
-      "join": "By invite: someone already on this relay taps Invite in Comms."
+      "join": "Up to 50 new people a day without an invite: leave the secret empty and tap Register. Or someone on this relay taps Invite in Comms."
     }
   ]
 }
