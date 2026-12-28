@@ -626,7 +626,7 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
@@ -654,7 +654,7 @@ dependencies {
     // tools/android/check-no-google-services.sh fails the build if this library
     // reaches the foss edition. Play requires version 8 or newer for updates
     // from 31 August 2026.
-    "playImplementation"("com.android.billingclient:billing:9.1.0")
+    "playImplementation"("com.android.billingclient:billing:9.2.1")
 
     // Hidden-camera sweep — CameraX drives the torch-on lens-glint analyser and the
     // front-camera IR-illuminator view. Frames are read from the Y plane in process
@@ -671,11 +671,11 @@ dependencies {
     // own HTTP client (nav/MapTiles.kt), which asks that server for its tiles and nothing
     // else. The OpenGL ES build: the default build's Vulkan renderer is larger and the
     // library's own notes list Vulkan driver faults it still works around.
-    implementation("org.maplibre.gl:android-sdk-opengl:13.8.0")
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.1")
 
     // Card vault — BiometricPrompt and AppCompatActivity for vault unlock
     implementation("androidx.appcompat:appcompat:1.8.0")
-    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.biometric:biometric:1.4.0")
 
     // COMMS — end-to-end encrypted messaging between Clairix apps.
     // OkHttp talks to the owner's relay (signed HTTPS and a WebSocket); JNA is
@@ -689,13 +689,13 @@ dependencies {
     // "requires ... to compile against version 37 or later"), which needs an
     // Android Gradle plugin of the 9.x line; the 8.x line stops at compileSdk 36.
     // 4.17 is the newest release this toolchain can build.
-    implementation("net.zetetic:sqlcipher-android:4.20.0")
+    implementation("net.zetetic:sqlcipher-android:4.22.0")
     // SQLCipher's database and open-helper classes implement androidx.sqlite's
     // support interfaces, which its POM lists at runtime scope only; the Kotlin
     // compiler needs them on the compile classpath to resolve the supertypes.
     implementation("androidx.sqlite:sqlite:2.6.2")
     implementation("net.java.dev.jna:jna:5.19.1@aar")
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("org.unifiedpush.android:connector:3.3.6")
     // Calls: prebuilt libwebrtc (audio over DTLS-SRTP, signalled through the encrypted envelopes).
