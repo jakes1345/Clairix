@@ -31,12 +31,20 @@ class _Www:
     def __init__(self):
         self.files: dict[str, bytes] = {}
         self.redirects: dict[str, str] = {}
+        # path -> how many more requests get a 503 before the file is served
+        self.unavailable: dict[str, int] = {}
         self.hits: list[str] = []
         www = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):  # noqa: N802 - http.server's naming
                 www.hits.append(self.path)
+                if www.unavailable.get(self.path, 0) > 0:
+                    www.unavailable[self.path] -= 1
+                    self.send_response(503)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 target = www.redirects.get(self.path)
                 if target is not None:
                     self.send_response(302)
@@ -558,6 +566,30 @@ def test_main_fails_when_no_feed_works(tmp_path, monkeypatch, www):
     monkeypatch.setattr(agg, "RETRIES", 0)
     rc = agg.main(["--registry", str(reg), "--out", str(tmp_path / "dist"), "--previous", "", "--now", FIXED_NOW])
     assert rc == 1
+
+
+def test_registry_503s_are_retried_past_a_feeds_retries(tmp_path, monkeypatch, www):
+    feed = www.put("/feed.json", json.dumps({"type": "FeatureCollection", "features": []}).encode())
+    reg = www.put("/registry.json", json.dumps([{"feedname": "x", "active": True, "needapikey": False,
+                                                 "url": {"url": feed}}]).encode())
+    www.unavailable["/registry.json"] = agg.RETRIES + 2  # more than a feed would wait out
+    monkeypatch.delenv("WZDX_KEYS", raising=False)
+    rc = agg.main(["--registry", reg, "--out", str(tmp_path / "dist"), "--previous", "", "--now", FIXED_NOW])
+    assert rc == 0
+    assert www.hits.count("/registry.json") == agg.RETRIES + 3
+    assert (tmp_path / "dist" / "workzones-index.json").exists()
+
+
+def test_main_reports_an_unavailable_registry_and_writes_nothing(tmp_path, monkeypatch, www, caplog):
+    reg = www.put("/registry.json", b"[]")
+    www.unavailable["/registry.json"] = agg.REGISTRY_RETRIES + 1
+    monkeypatch.delenv("WZDX_KEYS", raising=False)
+    out = tmp_path / "dist"
+    rc = agg.main(["--registry", reg, "--out", str(out), "--previous", "", "--now", FIXED_NOW])
+    assert rc == 1
+    assert www.hits.count("/registry.json") == agg.REGISTRY_RETRIES + 1
+    assert "feed registry unavailable (HTTP 503); nothing to publish" in caplog.text
+    assert not out.exists() or not any(out.iterdir())
 
 
 def test_gzip_output_is_deterministic(tmp_path):
