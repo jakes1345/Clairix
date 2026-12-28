@@ -8,5 +8,5 @@
 # The Maps workflow installs it with
 #   python -m pip install --require-hashes -r tools/graph-builder/requirements.txt
 # so pip refuses any file whose hash is not listed, whatever PyPI serves.
-osmium==4.3.2
+osmium==4.4.0
 numpy==2.5.5
