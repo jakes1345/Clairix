@@ -625,7 +625,7 @@ private fun SetupScreen(invite: PairingCode?, linkError: String?, onInvite: (Pai
                 OutlinedTextField(
                     value = url, onValueChange = { url = it },
                     label = { Text(stringResource(R.string.comms_relay_url), style = MaterialTheme.typography.bodyMedium) },
-                    placeholder = { Text("https://relay.example.org", style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.textSubtle) },
+                    placeholder = { Text("https://relay.clairix.app", style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.textSubtle) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = clairixTextFieldColors()
                 )
