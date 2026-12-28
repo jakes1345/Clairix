@@ -1,0 +1,13 @@
+---
+import DocLayout from '../layouts/DocLayout.astro';
+import { Content, getHeadings } from '../content/docs/connect.md';
+import { pages } from '../config/site';
+---
+
+<DocLayout meta={pages.connect} label="How to connect" title="Get a number. Add a friend<em>.</em>" headings={getHeadings()}>
+  <p class="lede" slot="lede">
+    To message or call on Clairix, you and the other person each need a Clairix number. It is free and takes a minute, and
+    you do not need an invite.
+  </p>
+  <article class="prose"><Content /></article>
+</DocLayout>

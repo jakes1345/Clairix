@@ -43,6 +43,7 @@ export interface NavLink {
 
 export const primaryNav: NavLink[] = [
   { label: 'Features', href: '/features' },
+  { label: 'Connect', href: '/connect' },
   { label: 'Security', href: '/security' },
   { label: 'Support', href: '/support' },
   { label: 'Download', href: '/download' },
@@ -71,6 +72,7 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
   {
     title: 'Help',
     links: [
+      { label: 'How to connect', href: '/connect' },
       { label: 'Support', href: '/support' },
       { label: 'For advocates and helpers', href: '/advocates' },
       { label: 'Report a vulnerability', href: `mailto:${SECURITY_EMAIL}` },
@@ -162,6 +164,14 @@ export const pages = {
     ogTitle: 'Delete your Clairix account',
     ogImage: '/og/delete-account.png',
     ogImageAlt: 'Delete your account.',
+  },
+  connect: {
+    title: 'How to connect – Clairix',
+    description:
+      'How to get a Clairix number without an invite, add a friend and send the first message, step by step, and what to do when it does not work.',
+    ogTitle: 'How to connect on Clairix',
+    ogImage: '/og/support.png',
+    ogImageAlt: 'We answer our own email.',
   },
   support: {
     title: 'Support – Clairix',
