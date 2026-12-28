@@ -470,6 +470,10 @@ private fun SetupScreen(invite: PairingCode?, linkError: String?, onInvite: (Pai
     var secret by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     var listed by rememberSaveable { mutableStateOf(true) }
+    // The fields for a relay that is not on the list stay folded away until asked for.
+    var ownRelay by rememberSaveable { mutableStateOf(false) }
+    // The listed relay last asked for a number; null for the one typed in.
+    var tried by rememberSaveable { mutableStateOf<String?>(null) }
     var inviteError by remember(linkError) { mutableStateOf(linkError) }
     val context = LocalContext.current
     val relayList by RelayDirectory.list.collectAsStateWithLifecycle()
@@ -540,12 +544,50 @@ private fun SetupScreen(invite: PairingCode?, linkError: String?, onInvite: (Pai
                     enabled = !state.busy && (listedRelay != null || trustRelay),
                     modifier = Modifier.fillMaxWidth()
                 )
-                GhostButton(stringResource(R.string.comms_use_a_relay_url_and_secret), onClick = { onInvite(null) }, tone = Tone.Neutral)
+                GhostButton(stringResource(R.string.comms_use_a_relay_url_and_secret), onClick = { ownRelay = true; onInvite(null) }, tone = Tone.Neutral)
             }
             Notice(Tone.Caution, NO_CLOUD_BACKUP, title = stringResource(R.string.comms_no_cloud_backup))
             Notice(Tone.Info, NOT_A_PHONE, title = stringResource(R.string.comms_not_a_phone_number))
             Spacer(Modifier.height(16.dp))
             return@Column
+        }
+
+        val relays = relayList?.relays.orEmpty()
+        // With no list to offer, the relay's address is the only way in without an invite.
+        val enterOwn = ownRelay || relays.isEmpty()
+        // A refusal is shown under the button that was tapped.
+        val errorUnderOwn = enterOwn && (tried == null || relays.none { it.url == tried })
+
+        if (relays.isNotEmpty()) {
+            ClairixCard {
+                Text(stringResource(R.string.comms_get_your_clairix_number), style = MaterialTheme.typography.titleMedium, color = ClairixTheme.colors.text)
+                for (step in listOf(R.string.comms_step_name, R.string.comms_step_get_number, R.string.comms_step_add_friend)) {
+                    Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.textMuted)
+                }
+                NumberFields(name, { name = it }, listed, { listed = it })
+                relays.forEachIndexed { i, relay ->
+                    HorizontalDivider(color = ClairixTheme.colors.border)
+                    Text(stringResource(R.string.comms_relay_named, relay.name), style = MaterialTheme.typography.titleSmall, color = ClairixTheme.colors.text)
+                    Text(stringResource(R.string.comms_run_by, relay.operator) + " · ${relay.country} · ${relay.host}", style = MaterialTheme.typography.bodySmall, color = ClairixTheme.colors.textMuted)
+                    relay.join?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.textSubtle) }
+                    val text = if (state.busy && tried == relay.url) stringResource(R.string.comms_registering) else stringResource(R.string.comms_get_my_number)
+                    // The relay decides: one that has not opened registration answers that it takes an invite.
+                    val get: () -> Unit = {
+                        tried = relay.url
+                        scope.launch { CommsRepository.register(relay.url, "", name, listed) }
+                    }
+                    if (i == 0) PrimaryButton(text, onClick = get, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
+                    else SecondaryButton(text, onClick = get, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
+                    if (!errorUnderOwn && (tried == relay.url || (i == 0 && relays.none { it.url == tried }))) {
+                        state.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.danger) }
+                    }
+                }
+                Text(
+                    stringResource(R.string.comms_from_the_clairix_relay_list_pick),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ClairixTheme.colors.textSubtle
+                )
+            }
         }
 
         ClairixCard {
@@ -556,7 +598,7 @@ private fun SetupScreen(invite: PairingCode?, linkError: String?, onInvite: (Pai
                 color = ClairixTheme.colors.textSubtle
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryButton(
+                SecondaryButton(
                     stringResource(R.string.comms_scan_invite),
                     onClick = { inviteError = null; scanInvite() },
                     modifier = Modifier.weight(1f)
@@ -570,73 +612,43 @@ private fun SetupScreen(invite: PairingCode?, linkError: String?, onInvite: (Pai
             inviteError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.danger) }
         }
 
-        relayList?.relays?.takeIf { it.isNotEmpty() }?.let { relays ->
-            ClairixCard {
-                Text(stringResource(R.string.comms_relays_you_can_join), style = MaterialTheme.typography.titleMedium, color = ClairixTheme.colors.text)
-                Text(
-                    stringResource(R.string.comms_from_the_clairix_relay_list_pick),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ClairixTheme.colors.textSubtle
-                )
-                for (relay in relays) {
-                    HorizontalDivider(color = ClairixTheme.colors.border)
-                    Text(relay.name, style = MaterialTheme.typography.titleSmall, color = ClairixTheme.colors.text)
-                    Text("${relay.country} · ${relay.host}", style = MaterialTheme.typography.bodySmall, color = ClairixTheme.colors.textMuted)
-                    Text(stringResource(R.string.comms_run_by, relay.operator), style = MaterialTheme.typography.bodySmall, color = ClairixTheme.colors.textMuted)
-                    Text(relay.url.removePrefix("https://"), style = MaterialTheme.typography.monoSmall, color = ClairixTheme.colors.textSubtle)
-                    relay.join?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.textSubtle) }
-                    SecondaryButton(
-                        if (url.trim().trimEnd('/') == relay.url) stringResource(R.string.comms_selected_below) else stringResource(R.string.comms_use_this_relay),
-                        onClick = { url = relay.url },
-                        enabled = url.trim().trimEnd('/') != relay.url,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-
         ClairixCard {
-            Text(stringResource(R.string.comms_or_enter_a_relay), style = MaterialTheme.typography.titleMedium, color = ClairixTheme.colors.text)
+            Text(stringResource(R.string.comms_use_another_relay), style = MaterialTheme.typography.titleMedium, color = ClairixTheme.colors.text)
             Text(
-                stringResource(R.string.comms_run_comms_worker_from_the_clairix),
+                stringResource(R.string.comms_for_a_relay_you_or_a_friend),
                 style = MaterialTheme.typography.bodyMedium,
                 color = ClairixTheme.colors.textSubtle
             )
-            OutlinedTextField(
-                value = url, onValueChange = { url = it },
-                label = { Text(stringResource(R.string.comms_relay_url), style = MaterialTheme.typography.bodyMedium) },
-                placeholder = { Text("https://relay.clairix.app", style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.textSubtle) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = clairixTextFieldColors()
-            )
-            OutlinedTextField(
-                value = secret, onValueChange = { secret = it },
-                label = { Text(stringResource(R.string.comms_enrollment_secret_if_the_relay_asks), style = MaterialTheme.typography.bodyMedium) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), colors = clairixTextFieldColors()
-            )
-            OutlinedTextField(
-                value = name, onValueChange = { name = it.take(40) },
-                label = { Text(stringResource(R.string.comms_name_shown_to_contacts_optional), style = MaterialTheme.typography.bodyMedium) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), colors = clairixTextFieldColors()
-            )
-            ToggleRow(
-                title = stringResource(R.string.comms_listed_number),
-                checked = listed,
-                onCheckedChange = { listed = it },
-                subtitle = if (listed) stringResource(R.string.comms_anyone_with_your_number_on_this) else stringResource(R.string.comms_unlisted_people_can_add_you_only)
-            )
-            state.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.danger) }
-            PrimaryButton(
-                if (state.busy) stringResource(R.string.comms_registering) else stringResource(R.string.comms_register),
-                onClick = {
-                    scope.launch { CommsRepository.register(url, secret, name, listed) }
-                },
-                // The relay decides: without a secret it registers only when its operator opened registration.
-                enabled = !state.busy && url.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (!enterOwn) {
+                SecondaryButton(stringResource(R.string.comms_enter_its_address), onClick = { ownRelay = true }, modifier = Modifier.fillMaxWidth())
+            } else {
+                OutlinedTextField(
+                    value = url, onValueChange = { url = it },
+                    label = { Text(stringResource(R.string.comms_relay_url), style = MaterialTheme.typography.bodyMedium) },
+                    placeholder = { Text("https://relay.example.org", style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.textSubtle) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = clairixTextFieldColors()
+                )
+                OutlinedTextField(
+                    value = secret, onValueChange = { secret = it },
+                    label = { Text(stringResource(R.string.comms_enrollment_secret_if_the_relay_asks), style = MaterialTheme.typography.bodyMedium) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), colors = clairixTextFieldColors()
+                )
+                NumberFields(name, { name = it }, listed, { listed = it })
+                if (errorUnderOwn) state.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.danger) }
+                SecondaryButton(
+                    if (state.busy && errorUnderOwn) stringResource(R.string.comms_registering) else stringResource(R.string.comms_register),
+                    onClick = {
+                        tried = null
+                        scope.launch { CommsRepository.register(url, secret, name, listed) }
+                    },
+                    // The relay decides: without a secret it registers only when its operator opened registration.
+                    enabled = !state.busy && url.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         Notice(Tone.Caution, NO_CLOUD_BACKUP, title = stringResource(R.string.comms_no_cloud_backup))
@@ -654,6 +666,22 @@ private fun SetupScreen(invite: PairingCode?, linkError: String?, onInvite: (Pai
         }
         Spacer(Modifier.height(16.dp))
     }
+}
+
+/** What someone chooses about their number before a relay gives them one: the name contacts see, and whether it can be looked up. */
+@Composable
+private fun NumberFields(name: String, onName: (String) -> Unit, listed: Boolean, onListed: (Boolean) -> Unit) {
+    OutlinedTextField(
+        value = name, onValueChange = { onName(it.take(40)) },
+        label = { Text(stringResource(R.string.comms_name_shown_to_contacts_optional), style = MaterialTheme.typography.bodyMedium) },
+        singleLine = true, modifier = Modifier.fillMaxWidth(), colors = clairixTextFieldColors()
+    )
+    ToggleRow(
+        title = stringResource(R.string.comms_listed_number),
+        checked = listed,
+        onCheckedChange = onListed,
+        subtitle = if (listed) stringResource(R.string.comms_anyone_with_your_number_on_this) else stringResource(R.string.comms_unlisted_people_can_add_you_only)
+    )
 }
 
 // ── Conversation list ────────────────────────────────────────────────────────

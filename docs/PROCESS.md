@@ -180,10 +180,14 @@ of them is a feature.
       with the phone offline, that markers and routes can be tapped, and that
       the camera follows while driving. MapLibre replaced osmdroid in Beta 10
       and has passed every test, but nobody has looked at it on a phone yet.
-- [ ] **Screenshots recorded again** (Actions → Android APK → Run workflow,
-      record screenshots). Then `relays/relays.json` can say our relay gives
-      numbers without an invite: it still says "By invite", which the app
-      shows in its relay list.
+- [x] **Screenshots recorded again** (Actions → Android APK → Run workflow,
+      record screenshots), and `relays/relays.json` says our relay takes new
+      people without an invite. Only the Comms screenshots changed.
+- [ ] **The steps for joining say what the RC shows.** Beta 10 takes two taps
+      in two places (Use this relay, then Register); from RC 1 it is one, Get
+      my number. When the RC is out, take the Beta 10 sentence off `join` in
+      `relays/relays.json` (and bump `issued`), and change the steps in
+      `website/src/content/docs/connect.md`.
 - [ ] **Privacy policy and terms dated again.** Beta 10's relay keeps, for a
       number made without an invite, the day its first two weeks end. The
       pages say so, and since 5 December 2026 their "Effective" date says so
