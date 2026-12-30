@@ -33,8 +33,10 @@ tools/reproducible/compare-apk.sh \
 
 Build from the tag, except for a release listed in `built-from.txt`: its tag
 was made at a different commit from the one built, so check out the listed
-commit instead. Beta 10 is the one such release: build `8ac66d3`, the head of
-`release/v3.0.0-beta.10`, not the tag.
+commit instead. None is listed today. Beta 10's tag was first made at
+`a32e198`, a later commit than the one built, and was moved to `8ac66d3`, the
+commit built, on 16 December 2026: if your clone fetched `v3.0.0-beta.10` before
+then, `git fetch --tags --force` updates it.
 
 You need JDK 17, the Android SDK (API 36 platform), NDK `27.2.12479018`, `cargo-ndk`
 `4.1.2` and Rust `1.97.0`, which rustup installs from
