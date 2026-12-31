@@ -555,8 +555,10 @@ private fun SetupScreen(invite: PairingCode?, linkError: String?, onInvite: (Pai
         val relays = relayList?.relays.orEmpty()
         // With no list to offer, the relay's address is the only way in without an invite.
         val enterOwn = ownRelay || relays.isEmpty()
-        // A refusal is shown under the button that was tapped.
-        val errorUnderOwn = enterOwn && (tried == null || relays.none { it.url == tried })
+        // A refusal is shown under the button that was tapped; one from before any tap, under the first.
+        val triedListed = relays.any { it.url == tried }
+        val errorUnderOwn = enterOwn && !triedListed
+        val errorUnder = if (triedListed) tried else relays.firstOrNull()?.url.takeIf { !errorUnderOwn }
 
         if (relays.isNotEmpty()) {
             ClairixCard {
@@ -578,7 +580,7 @@ private fun SetupScreen(invite: PairingCode?, linkError: String?, onInvite: (Pai
                     }
                     if (i == 0) PrimaryButton(text, onClick = get, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
                     else SecondaryButton(text, onClick = get, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
-                    if (!errorUnderOwn && (tried == relay.url || (i == 0 && relays.none { it.url == tried }))) {
+                    if (relay.url == errorUnder) {
                         state.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.danger) }
                     }
                 }
