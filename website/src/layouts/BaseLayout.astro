@@ -60,6 +60,8 @@ const ogImage = `${SITE_URL}${meta.ogImage}`;
     <JsonLd data={[organization, ...jsonLd]} />
   </head>
   <body>
+    {/* Cloudflare otherwise swaps every email address for "[email protected]" and a script that puts it back, so someone without JavaScript (Tor Browser on Safest) could not see how to reach us. */}
+    <!--email_off-->
     <a class="skip-link" href="#main">Skip to content</a>
     <Header />
     <main id="main" tabindex="-1">
@@ -69,5 +71,6 @@ const ogImage = `${SITE_URL}${meta.ogImage}`;
     <script>
       import '../scripts/site.ts';
     </script>
+    <!--/email_off-->
   </body>
 </html>
