@@ -98,9 +98,11 @@ Run against itself with every permission it asks for granted, Clairix's own scor
 
 ### I have no invite
 
+You do not need one. [How to connect](/connect) has the steps for getting a number and adding a friend.
+
 Messaging, calls, SOS to your groups and the duress phrase need a Clairix number. A relay gives one to someone invited by a person already on it: they tap **Invite** in Comms, then send you the link or show you the QR code. Our relay also gives up to 50 new numbers a day with no invite, and so can any relay whose operator opens registration. The rest of Clairix works without a number: the tracker, camera, spyware and network checks, and the app lock.
 
-If there is nobody you can ask:
+The ways to get a number without one:
 
 - Look under **Relays you can join** in Comms setup. Each relay on the list says how to get on it. Our relay, the one on the list today, takes up to 50 new people a day with no invite and no secret, and so does any relay whose operator opens registration: choose it, leave the enrollment secret empty and tap **Register**. If it says the day's numbers are gone, try again the next day. A number made this way cannot invite anyone, starts with no ClairixCoin and draws fewer delivery tokens until it is two weeks old.
 - Run a relay of your own, on a server you rent or on a Cloudflare account, as the [relay's README](https://github.com/jakes1345/Clairix/tree/main/comms-worker) describes. You then make the invites yourself.

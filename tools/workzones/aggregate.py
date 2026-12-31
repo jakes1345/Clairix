@@ -56,6 +56,11 @@ MAX_BYTES = 50 * 1024 * 1024
 MAX_DECOMPRESSED_BYTES = 256 * 1024 * 1024
 RETRIES = 2
 RETRY_DELAY_S = 2.0
+# Every feed comes from the registry, so a run without it publishes nothing: it gets more and
+# longer retries than a feed (waits of 2, 4, 6, 8, 10 and 12 times RETRY_DELAY_S, 84 s in all)
+# to ride out the short 503s data.transportation.gov returns now and then.
+REGISTRY_RETRIES = 6
+REGISTRY_DELAY_FACTOR = 2
 USER_AGENT = "Clairix-workzones/1 (+https://github.com/jakes1345/Clairix)"
 LOOKAHEAD_S = 24 * 3600
 MAX_POINTS = 200
@@ -225,7 +230,7 @@ def gunzip_capped(data: bytes, cap: int) -> bytes:
 
 
 def fetch_bytes(url: str, timeout: float = FETCH_TIMEOUT_S, cap: int = MAX_BYTES,
-                retries: int | None = None) -> bytes:
+                retries: int | None = None, delay_factor: float = 1) -> bytes:
     if not is_http_url(url):
         raise ValueError("refusing a non-http(s) URL")
     check_target(url, "a feed URL")
@@ -233,7 +238,7 @@ def fetch_bytes(url: str, timeout: float = FETCH_TIMEOUT_S, cap: int = MAX_BYTES
     last: Exception | None = None
     for attempt in range(retries + 1):
         if attempt:
-            time.sleep(RETRY_DELAY_S * attempt)
+            time.sleep(RETRY_DELAY_S * delay_factor * attempt)
         try:
             req = urllib.request.Request(url, headers={
                 "User-Agent": USER_AGENT,
@@ -258,9 +263,13 @@ def fetch_bytes(url: str, timeout: float = FETCH_TIMEOUT_S, cap: int = MAX_BYTES
     raise last
 
 
-def load_json_source(src: str):
+class RegistryUnavailable(Exception):
+    """The feed registry could not be read, so there is nothing to fetch or publish."""
+
+
+def load_json_source(src: str, retries: int | None = None, delay_factor: float = 1):
     if is_http_url(src):
-        return json.loads(fetch_bytes(src).decode("utf-8-sig"))
+        return json.loads(fetch_bytes(src, retries=retries, delay_factor=delay_factor).decode("utf-8-sig"))
     with open(src, "rb") as f:
         return json.loads(f.read().decode("utf-8-sig"))
 
@@ -851,7 +860,13 @@ def run(registry_src: str, out_dir: str, regions_path: str, bboxes_path: str,
         raise SystemExit(f"state_bboxes.json lacks: {', '.join(missing)}")
     bboxes = {s: bboxes[s] for s in slugs}
 
-    registry = load_json_source(registry_src)
+    try:
+        registry = load_json_source(registry_src, retries=REGISTRY_RETRIES,
+                                    delay_factor=REGISTRY_DELAY_FACTOR)
+    except RedirectRefused:
+        raise
+    except Exception as e:  # noqa: BLE001 - reported by main() as one line, not a traceback
+        raise RegistryUnavailable(describe_error(e)) from e
     to_fetch, statuses = plan_feeds(registry, keys)
     previous, prev_states = load_previous(previous_src)
     all_items: list[dict] = []
@@ -905,8 +920,13 @@ def main(argv: list[str] | None = None) -> int:
         if now is None or now <= 0:
             ap.error(f"--now {args.now!r} is not an ISO-8601 time or epoch seconds")
 
-    result = run(args.registry, args.out, args.regions, args.bboxes,
-                 parse_keys(os.environ.get("WZDX_KEYS")), now=now, previous_src=args.previous)
+    try:
+        result = run(args.registry, args.out, args.regions, args.bboxes,
+                     parse_keys(os.environ.get("WZDX_KEYS")), now=now, previous_src=args.previous)
+    except RegistryUnavailable as e:
+        # Nothing is written, so phones keep the files they last downloaded.
+        log.error("feed registry unavailable (%s); nothing to publish", e)
+        return 1
     if not any(s["ok"] for s in result["feeds"]):
         # Publishing now would replace every state's last good file with an empty one.
         log.error("no feed could be fetched; not publishing")
