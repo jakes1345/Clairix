@@ -1833,6 +1833,47 @@ test("one connection cannot use up the day's open registrations", async () => {
   assert.equal((await registration(relay, { ip: "192.0.2.40" })).status, 201);
 });
 
+test("sign-ups that arrive together at the start of a day are counted under one code", async () => {
+  const relay = makeRelay({ OPEN_REGISTRATION: "on" });
+  const box = relay.env.MAILBOX.get(relay.env.MAILBOX.idFromName("open-registration"));
+  // Holds the first hash until a second sign-up from the same connection is
+  // through: the runtime lets other requests in while one waits for a hash.
+  const digest = crypto.subtle.digest;
+  let first = true;
+  let second;
+  crypto.subtle.digest = async function (...args) {
+    if (first) {
+      first = false;
+      second = await box.takeOpenRegistration(50, "192.0.2.44");
+    }
+    return digest.apply(crypto.subtle, args);
+  };
+  let held;
+  try {
+    held = await box.takeOpenRegistration(50, "192.0.2.44");
+  } finally {
+    crypto.subtle.digest = digest;
+  }
+  assert.ok(second.ok && held.ok);
+  assert.equal(second.code, held.code);
+  const record = relay.env.MAILBOX.storageOf("open-registration").get("openRegistrations");
+  assert.deepEqual(record.taken, { [held.code]: 2 });
+  assert.equal(record.count, 2);
+});
+
+test("an open registration given back after midnight does not come off the new day's count", async () => {
+  const relay = makeRelay({ OPEN_REGISTRATION: "on" });
+  const box = relay.env.MAILBOX.get(relay.env.MAILBOX.idFromName("open-registration"));
+  const late = await box.takeOpenRegistration(50, "192.0.2.45");
+  advance(DAY_MS);
+  let other = await box.takeOpenRegistration(50, "192.0.2.46");
+  // One code in 4,096 is shared: take another connection's if these two do.
+  if (other.code === late.code) other = await box.takeOpenRegistration(50, "192.0.2.47");
+  const before = relay.env.MAILBOX.storageOf("open-registration").get("openRegistrations").count;
+  await box.releaseOpenRegistration(late.code === other.code ? "zzz" : late.code);
+  assert.equal(relay.env.MAILBOX.storageOf("open-registration").get("openRegistrations").count, before);
+});
+
 test("a failed open registration gives its place back to the connection too", async () => {
   const relay = makeRelay({ OPEN_REGISTRATION: "on" });
   const victim = await makePhone(relay);

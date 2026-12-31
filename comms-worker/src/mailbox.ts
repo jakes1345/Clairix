@@ -1299,28 +1299,42 @@ export class Mailbox extends DurableObject<Env> {
    * about who registered, and no address. [code] is for giving it back.
    */
   async takeOpenRegistration(perDay: number, connection: string): Promise<{ ok: boolean; connectionFull: boolean; code: string; retryAfter: number }> {
-    const salt = (await this.openRegistrationsToday()).salt ?? randomToken();
-    const code = await connectionCode(salt, connection);
-    // Read again after the hashing, during which another request may have been
-    // let in; from here to the write only storage is waited for, which lets none in.
-    const held = await this.openRegistrationsToday();
+    let held: OpenRegistrations;
+    let code: string;
+    for (;;) {
+      // The salt is stored before it is used: two requests that each made up
+      // their own would count one connection under two codes.
+      let { salt } = await this.openRegistrationsToday();
+      if (salt === undefined) {
+        salt = randomToken();
+        const today = await this.openRegistrationsToday();
+        await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { ...today, salt });
+        await this.ctx.storage.setAlarm(today.day + DAY_MS);
+      }
+      code = await connectionCode(salt, connection);
+      // Read again after the hashing, during which another request may have been
+      // let in; from here to the write only storage is waited for, which lets
+      // none in. A salt that changed meanwhile (the day ended) means again.
+      held = await this.openRegistrationsToday();
+      if (held.salt === salt) break;
+    }
     const retryAfter = Math.max(1, Math.ceil((held.day + DAY_MS - Date.now()) / 1000));
     if (held.count >= perDay) return { ok: false, connectionFull: false, code, retryAfter };
     const mine = held.taken?.[code] ?? 0;
     if (mine >= OPEN_REGISTRATION_PER_CONNECTION) return { ok: false, connectionFull: true, code, retryAfter };
     await this.ctx.storage.put<OpenRegistrations>("openRegistrations", {
-      day: held.day, count: held.count + 1, salt: held.salt ?? salt, taken: { ...held.taken, [code]: mine + 1 },
+      ...held, count: held.count + 1, taken: { ...held.taken, [code]: mine + 1 },
     });
-    await this.ctx.storage.setAlarm(held.day + DAY_MS);
     return { ok: true, connectionFull: false, code, retryAfter: 0 };
   }
 
   /** Gives back an open registration taken today under [code] for a registration that did not go through. */
   async releaseOpenRegistration(code: string): Promise<void> {
     const held = await this.openRegistrationsToday();
-    if (held.count <= 0) return;
     const taken = { ...held.taken };
-    const mine = (taken[code] ?? 0) - 1;
+    // Not there: it was taken yesterday, under a salt that is gone.
+    if (!taken[code]) return;
+    const mine = taken[code] - 1;
     if (mine > 0) taken[code] = mine;
     else delete taken[code];
     await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { ...held, count: held.count - 1, taken });
