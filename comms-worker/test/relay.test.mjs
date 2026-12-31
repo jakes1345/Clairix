@@ -1774,7 +1774,7 @@ test("without an invite or the secret a relay gives no number, unless its operat
   }
 });
 
-test("open registration takes phones with no invite or secret up to its daily cap, and keeps only a count", async () => {
+test("open registration takes phones with no invite or secret up to its daily cap, and keeps no address", async () => {
   const relay = makeRelay({ OPEN_REGISTRATION: "on", OPEN_REGISTRATION_PER_DAY: "2" });
   assert.equal((await registration(relay, { ip: "192.0.2.21" })).status, 201);
   assert.equal((await registration(relay, { secret: "", ip: "192.0.2.22" })).status, 201);
@@ -1785,7 +1785,15 @@ test("open registration takes phones with no invite or secret up to its daily ca
   // The secret and invites are untouched by the cap.
   assert.equal((await registration(relay, { secret: "test-enrollment-secret-0123456789", ip: "192.0.2.24" })).status, 201);
   const opened = [...relay.env.MAILBOX.storageOf("open-registration")];
-  assert.deepEqual(opened, [["openRegistrations", { day: dayFloor(Date.now()), count: 2 }]]);
+  assert.equal(opened.length, 1);
+  const [key, { salt, taken, ...rest }] = opened[0];
+  assert.equal(key, "openRegistrations");
+  assert.deepEqual(rest, { day: dayFloor(Date.now()), count: 2 });
+  // Per connection, only a code about one address in 4,096 shares.
+  assert.ok(typeof salt === "string" && salt.length > 20);
+  assert.ok(Object.keys(taken).every((code) => /^[0-9a-f]{3}$/.test(code)), JSON.stringify(taken));
+  assert.equal(Object.values(taken).reduce((a, b) => a + b, 0), 2);
+  assert.doesNotMatch(JSON.stringify(opened), /192\.0\.2/);
   // A new day, a new allowance.
   advance(DAY_MS);
   assert.equal((await registration(relay, { ip: "192.0.2.25" })).status, 201);
@@ -1801,13 +1809,49 @@ test("an open registration that fails gives its place back", async () => {
   assert.equal((await registration(relay, { ip: "192.0.2.33" })).status, 429);
 });
 
-test("open registration still meets the per-address limit every registration does", async () => {
-  const relay = makeRelay({ OPEN_REGISTRATION: "on", OPEN_REGISTRATION_PER_DAY: "100" });
-  const statuses = [];
-  for (let i = 0; i < 11; i++) statuses.push((await registration(relay, { ip: "192.0.2.40" })).status);
-  assert.deepEqual(statuses.slice(0, 10), Array(10).fill(201));
-  assert.equal(statuses[10], 429);
+test("one connection cannot use up the day's open registrations", async () => {
+  const relay = makeRelay({ OPEN_REGISTRATION: "on", OPEN_REGISTRATION_PER_DAY: "50" });
+  // One after another: this harness, unlike workerd, does not hold other
+  // requests back while an object waits for its storage.
+  const tries = [];
+  for (let i = 0; i < 6; i++) tries.push(await registration(relay, { ip: "192.0.2.40" }));
+  assert.deepEqual(tries.map((r) => r.status), [201, 201, 201, 201, 201, 429]);
+  const refused = tries[5];
+  assert.match(refused.json.error, /one internet connection/);
+  assert.ok(Number(refused.headers.get("retry-after")) > 60);
+  // Waiting out the per-minute limit does not help; another connection still gets in.
+  advance(10 * 60_000);
+  assert.equal((await registration(relay, { ip: "192.0.2.40" })).status, 429);
   assert.equal((await registration(relay, { ip: "192.0.2.41" })).status, 201);
+  // Nor does moving through the IPv6 addresses of one connection.
+  const v6 = [];
+  for (let i = 1; i <= 6; i++) v6.push((await registration(relay, { ip: `2001:db8:1:2::${i}` })).status);
+  assert.deepEqual(v6, [201, 201, 201, 201, 201, 429]);
+  // The secret is outside the cap, and the next day starts afresh.
+  assert.equal((await registration(relay, { secret: "test-enrollment-secret-0123456789", ip: "192.0.2.40" })).status, 201);
+  advance(DAY_MS);
+  assert.equal((await registration(relay, { ip: "192.0.2.40" })).status, 201);
+});
+
+test("a failed open registration gives its place back to the connection too", async () => {
+  const relay = makeRelay({ OPEN_REGISTRATION: "on" });
+  const victim = await makePhone(relay);
+  const keys = { curve25519: victim.curve25519, sealing: victim.sealing };
+  for (let i = 0; i < 4; i++) assert.equal((await registration(relay, { keys, ip: "192.0.2.42" })).status, 409);
+  const after = [];
+  for (let i = 0; i < 6; i++) after.push((await registration(relay, { ip: "192.0.2.42" })).status);
+  assert.deepEqual(after, [201, 201, 201, 201, 201, 429]);
+});
+
+test("the codes open registrations are counted under go when the day ends", async () => {
+  const relay = makeRelay({ OPEN_REGISTRATION: "on" });
+  assert.equal((await registration(relay, { ip: "192.0.2.43" })).status, 201);
+  const box = () => [...relay.env.MAILBOX.storageOf("open-registration")];
+  await relay.env.MAILBOX.get(relay.env.MAILBOX.idFromName("open-registration")).alarm();
+  assert.equal(box().length, 1, "an alarm on the same day keeps them");
+  advance(DAY_MS);
+  await relay.env.MAILBOX.get(relay.env.MAILBOX.idFromName("open-registration")).alarm();
+  assert.deepEqual(box(), []);
 });
 
 test("a number made by open registration is new for two weeks: no invites, fewer delivery tokens, no starting coin", async () => {

@@ -28,7 +28,7 @@ Only what the relay stores. Per Clairix number, that is:
 | The nonce of each signed request | 5 minutes |
 | Reports other users made about the number: the number, its relay, the reason chosen and, when there is one, a hash of an encrypted envelope, dated to the day, never who reported it | 90 days at most, or until the operator closes them |
 
-Not tied to any number: hashes of spent single-use tokens, which cannot be matched to the account they were issued to; anonymous traffic samples (2 hours), learned road positions (30 days) and incident reports, which carry a per-drive pseudonym and no number; for each relay that forwards to this one, its public key, nonces and allowances, and the last day a phone here wrote to it; and the count of numbers given without an invite that day. The full table, with what the relay can observe while a request is in flight, is on the [security page](/security#relay).
+Not tied to any number: hashes of spent single-use tokens, which cannot be matched to the account they were issued to; anonymous traffic samples (2 hours), learned road positions (30 days) and incident reports, which carry a per-drive pseudonym and no number; for each relay that forwards to this one, its public key, nonces and allowances, and the last day a phone here wrote to it; and the count of numbers given without an invite that day, with a short code for each internet connection that got one, which about one address in 4,096 shares (deleted when the UTC day ends). The full table, with what the relay can observe while a request is in flight, is on the [security page](/security#relay).
 
 Queued envelopes would be handed over as they are stored: ciphertext that only the recipient's phone can open.
 

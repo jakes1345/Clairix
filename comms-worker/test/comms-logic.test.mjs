@@ -18,6 +18,7 @@ import {
   isReportReason,
   MemoryBuckets,
   OPEN_REGISTRATION_DEFAULT_PER_DAY,
+  connectionKey,
   OPEN_ACCOUNT_DELIVERY_PER_HOUR,
   OPEN_ACCOUNT_NEW_MS,
   openAccountUntil,
@@ -167,6 +168,19 @@ test("a new open account is issued fewer delivery tokens, and only delivery toke
   assert.deepEqual(newAccountAllowance({ perHour: 1000, burst: 1000 }, "delivery", false), { perHour: 1000, burst: 1000 });
   assert.deepEqual(newAccountAllowance({ perHour: 360, burst: 400 }, "traffic", true), { perHour: 360, burst: 400 });
   assert.equal(OPEN_ACCOUNT_NEW_MS, 14 * 24 * 60 * 60 * 1000);
+});
+
+test("visitors are counted by IPv4 address, or by the /64 an IPv6 address is in", () => {
+  assert.equal(connectionKey("203.0.113.9"), "203.0.113.9");
+  assert.equal(connectionKey("::ffff:203.0.113.9"), "203.0.113.9");
+  for (const none of [null, undefined, "", "  "]) assert.equal(connectionKey(none), "unknown");
+  // Every address one connection is handed counts as one visitor, however it is written.
+  const home = "2001:db8:1:2::/64";
+  for (const ip of ["2001:db8:1:2::1", "2001:DB8:1:2:ffff:ffff:ffff:ffff", "2001:0db8:0001:0002:0:0:0:1", "2001:db8:1:2:3::"]) assert.equal(connectionKey(ip), home, ip);
+  assert.notEqual(connectionKey("2001:db8:1:3::1"), home);
+  assert.equal(connectionKey("2001:db8::1"), "2001:db8:0:0::/64");
+  assert.equal(connectionKey("::1"), "0:0:0:0::/64");
+  assert.equal(connectionKey("fe80::1%eth0"), "fe80:0:0:0::/64");
 });
 
 test("open registration is off unless the operator says on, and its daily cap is read strictly", () => {

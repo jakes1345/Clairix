@@ -17,6 +17,7 @@
 // helplines, SOS and ordinary messaging work the same with or without
 // Supporter. What it lifts is what costs the relay money to carry.
 
+import { connectionKey } from "./comms-logic";
 import { HttpError, base64ToBytes, json, requireSecret, secretEquals, sha256Hex, type Env } from "./env";
 import { BLIND_BATCH_MAX, SUPPORTER_EPOCH_MS, checkBlindToken, epochExpiry, epochOf, issueBlind, tokenPublicKey } from "./tokens";
 
@@ -170,7 +171,7 @@ async function issueCredentials(env: Env, blinded: Uint8Array[], release: () => 
  */
 export async function mintCodes(env: Env, request: Request, bodyText: string): Promise<Response> {
   if (request.method !== "POST") throw new HttpError(405, "POST only");
-  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`admin-guard:${request.headers.get("cf-connecting-ip") ?? "unknown"}`));
+  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`admin-guard:${connectionKey(request.headers.get("cf-connecting-ip"))}`));
   const allowed = await guard.rateOk("admin", ADMIN_TRIES_PER_MINUTE);
   if (!allowed.ok) throw new HttpError(429, "Too many admin requests; try again in a minute", allowed.retryAfter);
   const secret = requireSecret(env, "CODES_ADMIN_SECRET");
@@ -200,7 +201,7 @@ export async function mintCodes(env: Env, request: Request, bodyText: string): P
 export async function redeemCode(env: Env, request: Request, bodyText: string): Promise<Response> {
   if (request.method !== "POST") throw new HttpError(405, "POST only");
   refuseIdentity(request);
-  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`redeem-guard:${request.headers.get("cf-connecting-ip") ?? "unknown"}`));
+  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`redeem-guard:${connectionKey(request.headers.get("cf-connecting-ip"))}`));
   const allowed = await guard.rateOk("redeem", REDEEMS_PER_MINUTE);
   if (!allowed.ok) throw new HttpError(429, "Too many tries; wait a minute and try again", allowed.retryAfter);
   const body = parseBody(bodyText);

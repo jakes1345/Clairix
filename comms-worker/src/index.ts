@@ -8,6 +8,7 @@ import {
   groupByShard,
   isReportReason,
   isTokenKind,
+  connectionKey,
   openRegistrationCap,
   openAccountUntil,
   isNewOpenAccount,
@@ -97,7 +98,8 @@ export { IncidentCache, Mailbox, Traffic };
  *                              signed by ed25519 (X-Clairix-Sig over the body) → {number}. ts is epoch millis within
  *                              five minutes, and each key may belong to one account, so a captured body cannot be
  *                              replayed into a second account. With OPEN_REGISTRATION on (off by default), neither
- *                              secret nor invite is needed, up to OPEN_REGISTRATION_PER_DAY accounts a UTC day.
+ *                              secret nor invite is needed, up to OPEN_REGISTRATION_PER_DAY accounts a UTC day,
+ *                              five of them from one connection.
  *   GET    /v1/admin/reports                               → {numbers}: abuse reports by number, for the operator
  *   DELETE /v1/admin/reports   {number, relay?}            → {closed}: reports about one number dealt with. Both carry
  *                                                            X-Admin-Secret (ADMIN_SECRET; off without it), no identity
@@ -313,7 +315,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path === "/v1/register") {
     if (request.method !== "POST") throw new HttpError(405, "POST only");
     // A few attempts a minute per address: the enrollment secret cannot be guessed by brute force.
-    const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`register-guard:${request.headers.get("cf-connecting-ip") ?? "unknown"}`));
+    const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`register-guard:${connectionKey(request.headers.get("cf-connecting-ip"))}`));
     const allowed = await guard.rateOk("register", Mailbox.REGISTER_LIMIT);
     if (!allowed.ok) throw new HttpError(429, "Too many registration attempts; try again in a minute", allowed.retryAfter);
     return register(env, request, bodyText);
@@ -688,7 +690,7 @@ async function route(request: Request, env: Env): Promise<Response> {
  * queued meanwhile, less what expired.
  */
 async function adminSuspend(env: Env, request: Request, caller: Profile, bodyText: string, suspend: boolean): Promise<Response> {
-  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`admin-guard:${request.headers.get("cf-connecting-ip") ?? "unknown"}`));
+  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`admin-guard:${connectionKey(request.headers.get("cf-connecting-ip"))}`));
   const allowed = await guard.rateOk("admin", Mailbox.REGISTER_LIMIT);
   if (!allowed.ok) throw new HttpError(429, "Too many admin requests; try again in a minute", allowed.retryAfter);
   const secret = requireSecret(env, "ADMIN_SECRET");
@@ -813,7 +815,7 @@ const ENVELOPE_FORMAT_2 = 2;
  * route()).
  */
 async function adminDeleteAccount(env: Env, request: Request, path: string): Promise<Response> {
-  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`admin-guard:${request.headers.get("cf-connecting-ip") ?? "unknown"}`));
+  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`admin-guard:${connectionKey(request.headers.get("cf-connecting-ip"))}`));
   const allowed = await guard.rateOk("admin", Mailbox.REGISTER_LIMIT);
   if (!allowed.ok) throw new HttpError(429, "Too many admin requests; try again in a minute", allowed.retryAfter);
   const secret = requireSecret(env, "ADMIN_SECRET");
@@ -1339,12 +1341,15 @@ async function register(env: Env, request: Request, bodyText: string): Promise<R
     const redeemed = await inviteBox.redeemInvite();
     if (!redeemed.ok) throw new HttpError(403, redeemed.reason);
   }
+  let openCode = "";
   const openBox = openCap === null ? null : env.MAILBOX.get(env.MAILBOX.idFromName(OPEN_REGISTRATION_NAME));
   if (openBox && openCap !== null) {
-    const taken = await openBox.takeOpenRegistration(openCap);
+    const taken = await openBox.takeOpenRegistration(openCap, connectionKey(request.headers.get("cf-connecting-ip")));
     if (!taken.ok) {
-      throw new HttpError(429, "This relay has given out all the new numbers it gives without an invite today; try again tomorrow, or ask someone on it for an invite", taken.retryAfter);
+      const what = taken.connectionFull ? "all the new numbers it gives one internet connection" : "all the new numbers it gives";
+      throw new HttpError(429, `This relay has given out ${what} without an invite today; try again tomorrow, or ask someone on it for an invite`, taken.retryAfter);
     }
+    openCode = taken.code;
   }
 
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -1362,7 +1367,7 @@ async function register(env: Env, request: Request, bodyText: string): Promise<R
         // goes back, and so does the invite or the open registration, if one was used.
         await mailbox.wipe();
         if (inviteBox) await inviteBox.releaseInvite();
-        if (openBox) await openBox.releaseOpenRegistration();
+        if (openBox) await openBox.releaseOpenRegistration(openCode);
         throw new HttpError(409, "One of these keys is already registered to another Clairix number");
       }
       // A new member of this relay's coin community starts with what the
@@ -1374,7 +1379,7 @@ async function register(env: Env, request: Request, bodyText: string): Promise<R
     }
   }
   if (inviteBox) await inviteBox.releaseInvite();
-  if (openBox) await openBox.releaseOpenRegistration();
+  if (openBox) await openBox.releaseOpenRegistration(openCode);
   throw new HttpError(503, "Could not allocate a number; try again");
 }
 
@@ -1625,7 +1630,7 @@ async function fileReport(env: Env, request: Request, bodyText: string): Promise
  * secret cannot be guessed by brute force.
  */
 async function adminReports(env: Env, request: Request, bodyText: string): Promise<Response> {
-  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`admin-guard:${request.headers.get("cf-connecting-ip") ?? "unknown"}`));
+  const guard = env.MAILBOX.get(env.MAILBOX.idFromName(`admin-guard:${connectionKey(request.headers.get("cf-connecting-ip"))}`));
   const allowed = await guard.rateOk("admin", Mailbox.REGISTER_LIMIT);
   if (!allowed.ok) throw new HttpError(429, "Too many attempts; try again in a minute", allowed.retryAfter);
   const secret = requireSecret(env, "ADMIN_SECRET");

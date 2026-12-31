@@ -447,13 +447,26 @@ On your own server the same two lines go in `/etc/clairix-relay/relay.env`
 they are environment variables. In Clairix the person picks the relay, or
 enters its address, and leaves the enrollment secret empty. Every
 registration attempt still meets the per-address limit (ten a minute,
-counted in memory and never written down), and the only record that a
-registration came in this way is the day's count: nothing says which
-accounts did, nor from where. Past the day's number a phone without an invite
-or the secret is told to try again the next day; invites and the secret keep working. One address
-can use up a day's open registrations, so choose a number you would accept
-going to one person. While the coin is on, `COIN_INITIAL_BALANCE` is given
-to open registrations too. The project's own relay keeps open registration off.
+counted in memory and never written down). Past the day's number a phone
+without an invite or the secret is told to try again the next day; invites
+and the secret keep working.
+
+One connection gets at most five open registrations a day, so one person
+cannot take them all. Someone with many connections (a VPN with many exits, a
+botnet) still can, so choose a number you would accept going to one person.
+People who share a connection share the five: a household, a class, everyone
+behind one Tor exit, everyone who comes in by the onion address. To get a
+bigger group on in one go, give them invites or the secret.
+
+To count this, the relay keeps the day's total and, for each connection that
+took one, a code made from its address (an IPv4 address, or the first 64 bits
+of an IPv6 one) and a random number chosen that day. Each code is shared by
+about one address in 4,096, roughly a million IPv4 addresses, so it does not
+say whose it was. Total, codes and random number are deleted when the UTC day
+ends. An account keeps only the day it stops counting as new.
+
+The project's own relay has open registration on, at 50 a day
+(`wrangler.toml`, `docs/ABUSE.md`).
 
 ### Abuse reports
 
