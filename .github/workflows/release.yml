@@ -497,6 +497,10 @@ jobs:
             echo
             echo "Release Candidate 1 is Beta 10 with what reached the code after Beta 10 was built."
             echo
+            echo "- **Comms: one button to get a number.** Setup now starts with **Get my number**: on"
+            echo "  the Clairix relay it takes no invite and no secret, for up to 50 new people a day."
+            echo "  Joining with an invite is the next card, and a relay that is not on the list goes"
+            echo "  behind **Enter its address**."
             echo "- **Phone check: apps with your location.** (Not in Clairix Comms.) Phone check →"
             echo "  Health lists the apps you installed that can read where the phone is, all the"
             echo "  time or while in use, and which of them can also read the advertising ID. It asks"
@@ -865,9 +869,10 @@ jobs:
             echo
             echo "**COMMS** is end-to-end encrypted messaging and calling between Clairix apps. Your"
             echo "relay passes messages along but can read neither what they say nor who sent them."
-            echo "A Clairix number is not a phone number: it only reaches other Clairix apps on the"
-            echo "same relay. You (or someone you trust) set up the relay in \`comms-worker/\` once;"
-            echo "everyone else joins by invite from COMMS → INVITE."
+            echo "A Clairix number is not a phone number: it only reaches other Clairix apps, on your"
+            echo "relay or another. COMMS → **Get my number** gives you one on the Clairix relay with no"
+            echo "invite, for up to 50 new people a day. You can also join a relay by invite, or run"
+            echo "your own from \`comms-worker/\`."
             echo
             echo "### Install"
             echo
