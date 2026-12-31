@@ -5,7 +5,7 @@
 The tracker scanner is a location service. Android will not start it without location access.
 
 1. Open Android **Settings > Apps > Clairix > Permissions > Location**.
-2. Choose **Allow all the time**. "While using the app" is enough for the scan to run while Clairix is on screen, but confirming that a tracker is following you needs the scan to keep running in your pocket.
+2. Choose **Allow only while using the app** and leave **Use precise location** on. That is enough for a scan you start in Clairix to keep running in your pocket. **Allow all the time** is needed only for the scan to come back by itself, after a restart (Resume after reboot in Settings) or an update.
 3. Make sure **Location** itself is turned on in the quick settings panel.
 
 ### "Nearby devices permission not granted" or "Bluetooth is off"
@@ -89,7 +89,7 @@ Until the baseline is mature, the tab reads **Cell towers · learning**. The cel
 Clairix's own spyware check skips Clairix. Another app's stalkerware scanner may list it, because to do its checks Clairix holds some of the access a monitoring app wants:
 
 - **Where it came from.** Clairix Full, its foss build and the Comms edition are installed from an APK file, and Settings says so; a copy installed from Google Play, once that edition exists, will say Google Play.
-- **Permissions.** Location, and "Allow all the time" if you let the scanner keep running in your pocket; the microphone, for calls, voice notes and the ultrasound listener; the camera, for the camera sweep and pairing codes; nearby devices; notifications; sending SMS, asked for only if you turn on the SOS option to also text one number (not in a Google Play copy). The scanner editions can also see every installed app, for the spyware check, and hold usage access and the alarms permission if you grant them.
+- **Permissions.** Location, and "Allow all the time" if you turned on Resume after reboot; the microphone, for calls, voice notes and the ultrasound listener; the camera, for the camera sweep and pairing codes; nearby devices; notifications; sending SMS, asked for only if you turn on the SOS option to also text one number (not in a Google Play copy). The scanner editions can also see every installed app, for the spyware check, and hold usage access and the alarms permission if you grant them.
 - **Device admin.** Only once you switch on the unlock ledger. **Settings > Security > Device admin apps** then lists Clairix with two policies: watching lock-screen events and locking the screen.
 - **Running in the background.** The scanner, and Comms when it stays online, run with a notification of their own. Clairix asks to be exempted from battery optimisation so they keep running; once you allow it, Android's battery settings list Clairix as unrestricted.
 - **What it does not hold.** No accessibility service, notification access, keyboard, VPN or permission to draw over other apps.

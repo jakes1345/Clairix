@@ -100,7 +100,7 @@ And the limits, from the app's own documentation:
 
 Clairix is free software under the GNU GPL version 3, and its source is public on [GitHub](https://github.com/jakes1345/Clairix).
 
-- **The file.** The download page publishes each APK's SHA-256, and every release from 3.0.0 Beta 3 on also carries a checksum list signed with the project's asset signing key (`android/asset-signing.pem`) (the first two betas carry none). The [download page](/download#clairix-full) gives the commands.
+- **The file.** The download page publishes each APK's SHA-256, and every release from 3.0.0 Beta 3 on also carries a checksum list signed with the project's asset signing key (`android/asset-signing.pem`) (the first two betas have no signed list). The [download page](/download#clairix-full) gives the commands.
 - **The signer.** Every APK released so far is signed with one certificate, whose SHA-256 is `471c09cd792fff0bf75724bbb8ee2d13cc674e3f51d1e1fde28a2500932a52cc`. `apksigner verify --print-certs` on the APK prints it. Android refuses an update signed by anyone else.
 - **The source.** From 3.0.0 Beta 7, each release is rebuilt from its tag on a separate machine and compared with what was published, entry by entry; earlier betas were built before the toolchain was pinned and a rebuild may differ. Anyone can do the same with the script and instructions in [tools/reproducible](https://github.com/jakes1345/Clairix/tree/main/tools/reproducible).
 
