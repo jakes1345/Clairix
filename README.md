@@ -275,7 +275,7 @@ Read this part twice.
 Per Clairix number: the public keys; envelopes waiting for the phone, deleted
 when collected or after 30 days, each marked if it came without a contact's
 pass; the pass key your contacts' passes are made with; a UnifiedPush endpoint
-if you set one; unused invite codes for 7 days; the hashes of the old kind of
+if you set one; invite codes, used or not, for 7 days; the hashes of the old kind of
 token, which apps from before Beta 6 fetch, for about 14 days while unspent;
 the hashes of spent blind tokens, so none is spent twice, until the key they
 were made with is retired, 14 to 28 days; a note that each key belongs to that
