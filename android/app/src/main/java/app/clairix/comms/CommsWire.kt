@@ -25,8 +25,7 @@ import org.json.JSONObject
  *   call     "ck": offer | ringing | answer | ice | reoffer | end, "cid": call id, and
  *            offer "ts", "sdp" · answer "sdp" · reoffer "sdp" · ice "cands": [{"m","i","c"}] · end "reason"
  *            (ringing carries nothing more: the callee's phone is ringing)
- *   payment  "id", "txid" (the relay's transaction id), "ts", "amt" (ClairixCoin), "note" (optional)
- *            — the coins moved through the relay already; this tells the recipient, privately
+ *   payment  "id" and more — only from an app before 3.0.0, which had ClairixCoin; receipted, not shown
  *   voicemail "id", "ts", "audio" (base64 AMR-NB), "dur" (ms)
  *   media    "id", "ts", "mime", "w", "h", "dur" (video ms, else 0), "size" (bytes), "n" (chunk count),
  *            "cap" (caption, optional), "thumb" (small JPEG, base64, optional)
@@ -220,9 +219,7 @@ object CommsWire {
     const val END_REJECT = "reject"
     const val END_BUSY = "busy"
 
-    // payment
-    const val F_TXID = "txid"
-    const val F_AMOUNT = "amt"
+    /** The words sent with an SOS. */
     const val F_NOTE = "note"
 
     // voicemail
@@ -313,13 +310,6 @@ object CommsWire {
     fun callReoffer(cid: String, sdp: String): JSONObject = call(CALL_REOFFER, cid).put(F_SDP, sdp)
 
     fun callEnd(cid: String, reason: String): JSONObject = call(CALL_END, cid).put(F_REASON, reason)
-
-    /** Tells the recipient about coins already moved to them by the relay, with the note only they can read. */
-    fun payment(id: String, txid: String, ts: Long, amount: Long, note: String?): JSONObject {
-        val o = base(T_PAYMENT).put(F_ID, id).put(F_TXID, txid).put(F_TS, ts).put(F_AMOUNT, amount)
-        if (!note.isNullOrBlank()) o.put(F_NOTE, note)
-        return o
-    }
 
     fun voicemail(id: String, ts: Long, audioB64: String, durationMs: Long, ttl: Int = 0): JSONObject =
         withTtl(base(T_VOICEMAIL).put(F_ID, id).put(F_TS, ts).put(F_AUDIO, audioB64).put(F_DURATION, durationMs), ttl)

@@ -90,15 +90,15 @@ automated.
    gives. Each contact is sent a notice over the session they already share
    (payload type `moved`, dated, carrying the new number and relay in its
    sender fields), so only that phone can send it; their phones move the
-   contact, conversation, receipts, coin history, held payloads, prekey,
+   contact, conversation, receipts, held payloads, prekey,
    timer and group places to the new number, keep it verified, and ignore a
    notice older than the last one applied. Notices owed are kept until they
    go. What contacts send to the old number before their phones follow is
    collected from the old relay whenever it answers, for 30 days, after
    which the old account is deleted; replaced sealing prekeys are kept until
    that mailbox has been emptied too. Moving back to the relay just left
-   takes up the old number again. ClairixCoin stays on the relay it was
-   earned on. Unpairing and the duress wipe delete the old account as well.
+   takes up the old number again.
+   Unpairing and the duress wipe delete the old account as well.
 4. **The app over Tor** (Arti), so the phone's address is hidden from every
    relay, ours or not. *Done:* "Connect through Tor" in Comms settings runs
    Arti in the app's native library behind a password-protected SOCKS5 proxy

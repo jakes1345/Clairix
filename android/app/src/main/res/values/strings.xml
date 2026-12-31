@@ -398,7 +398,6 @@
     <string name="comms_looking_up">Looking up…</string>
     <string name="comms_add_by_number">Add by number</string>
     <string name="comms_that_file_could_not_be_read">That file could not be read</string>
-    <string name="comms_pay">Pay</string>
     <string name="comms_call">Call</string>
     <string name="comms_end_to_end_encrypted_clairix_number">%1$s · end-to-end encrypted · Clairix number, not a phone number</string>
     <string name="comms_someone_new_wrote_to_you">Someone new wrote to you</string>
@@ -462,15 +461,6 @@
     <string name="comms_record_a_video">Record a video</string>
     <string name="comms_this_attachment_cannot_be_shown">This attachment cannot be shown</string>
     <string name="comms_the_video_is_no_longer_on">The video is no longer on this phone</string>
-    <string name="comms_pay_2">Pay %1$s</string>
-    <string name="comms_balance_on_this_relay">Balance: %1$s %2$s on this relay</string>
-    <string name="comms_balance_asking_the_relay">Balance: asking the relay…</string>
-    <string name="comms_amount">Amount (%1$s)</string>
-    <string name="comms_note_optional_encrypted">Note (optional, encrypted)</string>
-    <string name="comms_clairixcoin_is_this_relays_own_currency">ClairixCoin is this relay\'s own currency. The relay moves the coins on your signed request; the note goes to %1$s end-to-end encrypted.</string>
-    <string name="comms_paying">Paying…</string>
-    <string name="comms_paid_to">Paid %1$d %2$s to %3$s</string>
-    <string name="comms_payment_failed">Payment failed</string>
     <string name="comms_keys_changed_2">" · Keys changed"</string>
     <string name="comms_verified_2">" · verified"</string>
     <string name="comms_unverified_2">" · unverified"</string>
@@ -489,7 +479,7 @@
     <string name="comms_that_code_belongs_to_not_this">That code belongs to %1$s, not this contact</string>
     <string name="comms_clairix_number_not_a_phone_number">%1$s · Clairix number, not a phone number</string>
     <string name="comms_on_another_relay">On another relay</string>
-    <string name="comms_everything_for_this_contact_goes_to">Everything for this contact goes to your relay, which forwards it to theirs signed as itself. Their relay sees your relay\'s address, never your phone\'s, and nothing names you as the sender. Your relay sees that you write to this number on that relay. Either relay\'s operator can turn this off; if one has, sending says so. ClairixCoin cannot be sent across relays.</string>
+    <string name="comms_everything_for_this_contact_goes_to">Everything for this contact goes to your relay, which forwards it to theirs signed as itself. Their relay sees your relay\'s address, never your phone\'s, and nothing names you as the sender. Your relay sees that you write to this number on that relay. Either relay\'s operator can turn this off; if one has, sending says so.</string>
     <string name="comms_you_scanned_this_contacts_code_or">You scanned this contact\'s code or compared safety numbers, so their keys came from them, not from the relay.</string>
     <string name="comms_their_keys_came_from_the_relay">Their keys came from the relay (or from their first message). A relay that lied could put itself in between. Verifying rules that out.</string>
     <string name="comms_safety_number">Safety number</string>
@@ -592,7 +582,7 @@
     <string name="comms_moved">Moved</string>
     <string name="comms_your_number_on_your_contacts_are">Your number on %1$s. Your contacts are being told; each phone switches over as the notice reaches it. Your contact code has the new number in it.</string>
     <string name="comms_done">Done</string>
-    <string name="comms_your_keys_contacts_and_conversations_come">Your keys, contacts and conversations come with you; your number does not, since each relay hands out its own. Every contact is sent your new number over the encrypted session you already share, so nobody else can send it on your behalf, and their phones switch over by themselves. Verified contacts stay verified. ClairixCoin stays on the relay you leave. What contacts send to your old number before they switch is collected from the old relay whenever it can be reached, for 30 days.</string>
+    <string name="comms_your_keys_contacts_and_conversations_come">Your keys, contacts and conversations come with you; your number does not, since each relay hands out its own. Every contact is sent your new number over the encrypted session you already share, so nobody else can send it on your behalf, and their phones switch over by themselves. Verified contacts stay verified. What contacts send to your old number before they switch is collected from the old relay whenever it can be reached, for 30 days.</string>
     <string name="comms_what_moves">What moves</string>
     <string name="comms_move_back">Move back</string>
     <string name="comms_still_has_your_old_number_moving">%1$s still has your old number %2$s. Moving back takes it up again; no secret or invite is needed.</string>
@@ -695,7 +685,7 @@
     <string name="comms_answer">Answer</string>
     <!-- CommsScreen.kt -->
     <string name="comms_if_they_reinstalled_clairix_compare_safety">%1$sIf they set Clairix up again (a reinstall, a wipe, or a new phone without their recovery file), compare safety numbers outside Clairix or scan their code. If someone is in between, the held items are theirs, and so is any message from the new keys saying all is well.</string>
-    <string name="comms_your_keys_contacts_and_conversations_stay">%1$sYour keys, contacts and conversations stay, and every contact\'s phone is sent your new number and switches over. Your ClairixCoin balance stays on %2$s. For 30 days Clairix also collects what is still sent to your current number there, whenever that relay can be reached.</string>
+    <string name="comms_your_keys_contacts_and_conversations_stay">%1$sYour keys, contacts and conversations stay, and every contact\'s phone is sent your new number and switches over. For 30 days Clairix also collects what is still sent to your current number there, whenever that relay can be reached.</string>
     <!-- CommsScreen.kt -->
     <string name="comms_verify">Verify</string>
     <string name="comms_incoming_call">Incoming call</string>

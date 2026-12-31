@@ -178,7 +178,7 @@ edition without Google Play services or Firebase:
   positioning on. That is the same path the other editions already take on a
   phone without Google Play services. Settings says so in this edition.
 - Everything else is the full edition's: the direct SOS text (`src/full`),
-  the card vault with card emulation (`src/fullSuite`), ClairixCoin and the
+  the card vault with card emulation (`src/fullSuite`) and the
   disguised launcher entries.
 - `.github/workflows/android.yml` (the "Check the foss edition has no Google
   Play services or Firebase" step) fails the build if a `com.google.android.gms`

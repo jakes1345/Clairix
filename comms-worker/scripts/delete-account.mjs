@@ -2,7 +2,7 @@
 // email (website: /delete-account; runbook: README.md, "Deleting an account on
 // request"). It does what the owner's own wipe does at the relay: the account's
 // keys are released and its mailbox (queued envelopes, push endpoint, pass key,
-// coin balance and history) is wiped.
+// pass key) is wiped.
 //
 //   ADMIN_SECRET=… node scripts/delete-account.mjs https://relay.example 482913605
 //   ADMIN_SECRET=… node scripts/delete-account.mjs https://relay.example "482 913 605"

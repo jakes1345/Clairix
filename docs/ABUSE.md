@@ -169,8 +169,7 @@ What keeps that from becoming a supply of scam and spam numbers:
   the cap.
 - **Two weeks as a new number.** A number made without an invite cannot make
   invites. Otherwise each invite would be one more number outside the cap. It
-  starts with no ClairixCoin, so signing up again and again earns nothing, and
-  it is issued at most 200 delivery tokens an hour instead of 1,000. That is
+  is issued at most 200 delivery tokens an hour instead of 1,000. That is
   room for a 5 MB video, not for a flood. Nobody else is told a number is new.
 - **What every number already meets.** A stranger's first message lands in
   message requests. A stranger can use only a small share of anyone's mailbox
