@@ -266,6 +266,11 @@ Read this part twice.
   settings, not records, with one exception: the app lock's file keeps the
   times of up to 50 wrong passcodes, in the clear, until an unlock tells you
   about them.
+- **Detection rates.** Camera and tracker detection has not yet been measured
+  against real cameras and real tags, so there is no rate to quote.
+- **Most of the code was written with AI.** One maintainer builds Clairix with
+  Anthropic's Claude; the commits it worked on name it
+  ([CONTRIBUTING.md](CONTRIBUTING.md), "AI assistance").
 - **No independent audit.** vodozemac has been audited. Clairix has not.
   `docs/SECURITY-FINDINGS.md` is the running list of what has been found,
   what is fixed and what is still open.

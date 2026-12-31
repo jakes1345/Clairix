@@ -36,7 +36,7 @@ const comms: { icon: IconName; title: string; body: string }[] = [
   {
     icon: 'shield',
     title: 'Made for a hostile network.',
-    body: 'Tor is built in, and relays with onion addresses are reached without leaving it. Sends spend blind tokens, the relay shuffles what passes through, and a stranger cannot flood your mailbox.',
+    body: 'Tor is built in for everything sent to relays, and relays with onion addresses are reached without leaving it. Sends spend blind tokens, the relay shuffles what passes through, and a stranger cannot flood your mailbox.',
   },
   {
     icon: 'lock',
@@ -122,7 +122,7 @@ const trust: { icon: IconName; title: string; body: string }[] = [
   { icon: 'eye', title: 'The exceptions are named.', body: 'Messages pass through your relay as sealed envelopes, and on to your contact’s relay when it is another one, or phone to phone over Bluetooth or a paired LoRa radio with the offline mesh on. Without a state’s offline map installed, map tiles come from OpenStreetMap. SOS alerts carry your location, end-to-end encrypted, to the people in your groups. Every destination, and what it can see, is listed on the <a class="text-link" href="/security">security page</a>.' },
   { icon: 'key', title: 'Standard cryptography.', body: 'vodozemac, the audited implementation of the Olm double ratchet. X25519, HKDF-SHA256 and ChaCha20-Poly1305 for sealed envelopes, blind tokens to RFC 9497, Ed25519 signatures instead of passwords, and keys in the Android Keystore, held in the phone’s secure hardware where it has it.' },
   { icon: 'doc', title: 'Open source, and checked against its source.', body: 'Clairix is free software under the GNU GPL version 3. Every release since 3.0.0 Beta 7 is rebuilt from its source on a separate machine and must match what was published. The <a class="text-link" href="https://github.com/jakes1345/Clairix/tree/main/docs/audit">audit pack</a> sets out the threat model for independent reviewers.' },
-  { icon: 'gauge', title: 'Open about limits.', body: 'Every feature says what it cannot do. Detection is a strong aid, not a guarantee, and Clairix has not yet had an independent audit.' },
+  { icon: 'gauge', title: 'Open about limits.', body: 'Every feature says what it cannot do. Camera and tracker detection is an aid, not a guarantee, and has not yet been measured against real cameras and real tags. One maintainer builds Clairix, most of it with AI (Anthropic’s Claude), and it has not yet had an independent audit. <a class="text-link" href="/security#where-the-limits-are">Where the limits are</a>.' },
 ];
 
 const faqs: { q: string; a: string }[] = [

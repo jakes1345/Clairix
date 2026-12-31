@@ -78,7 +78,8 @@ Kotlin and Jetpack Compose. Encryption in Rust (vodozemac) exposed through UniFF
 
 We ask reporters to keep two things in mind:
 
-- **Clairix does not claim to find everything.** The app states its limits in each feature, and we would rather be quoted on the limits than on a promise we did not make. Analogue wireless cameras, memory-card-only cameras, trackers without Bluetooth and root-level spyware are examples of what it cannot detect.
+- **Clairix does not claim to find everything.** Camera and tracker detection has not yet been measured against real cameras and real tags, so there is no success rate to quote. The app states its limits in each feature, and we would rather be quoted on the limits than on a promise we did not make. Analogue wireless cameras, memory-card-only cameras, trackers without Bluetooth and root-level spyware are examples of what it cannot detect.
+- **Most of the code was written with AI.** One maintainer builds Clairix with Anthropic's Claude, and the public commit history names it on the commits it worked on. Clairix has had no independent audit.
 - **We publish no user numbers, testimonials or awards** unless they are real and verifiable. We have no analytics in the app, so we do not know how many people use it, and we will say so if asked.
 
 Clairix is published without a named spokesperson. Written answers to questions are available by email and may be attributed to "the Clairix team".
