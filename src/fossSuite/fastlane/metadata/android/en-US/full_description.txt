@@ -21,7 +21,7 @@ Turn-by-turn directions from signed offline maps, covering the United States onl
 
 <b>What to know first</b>
 <ul>
-<li>This is the foss edition: the whole app, including the Card Vault with NFC card emulation and ClairixCoin, a non-monetary token passed between members of the same relay, built without Google Play services or Firebase.</li>
+<li>This is the foss edition: the whole app, including the Card Vault with NFC card emulation, built without Google Play services or Firebase.</li>
 <li>Detection is best-effort. No app finds every camera, tracker or piece of spyware, and an app cannot see past a compromised operating system.</li>
 <li>Positions come from Android's own location service, or from the satellite receiver alone with Satellite-only positioning on.</li>
 <li>Besides the relay, calls may pass through Cloudflare's TURN servers, and with Share traffic data on, the relay asks HERE and TomTom for incidents near your route.</li>

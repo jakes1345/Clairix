@@ -70,15 +70,6 @@ giving them your real number or your identity key.
   anything that was said.
 - Whether its operator suspended a number, and the day the suspension began
   (see "Suspending a number"). Nothing about why.
-- Where its operator has turned ClairixCoin on (see "ClairixCoin"), each
-  account's balance and its own record of the transfers it made and received:
-  the id, the amount, the hour and which way it went, for 30 days and a
-  hundred deep. Never who paid whom: the payer's record and the payee's
-  record of one transfer carry different ids, both chosen by the payer's
-  phone, so they cannot be joined by id; the same amount in the same hour on
-  two accounts can still hint at a pair. A payment is signed by the payer and
-  names the payee, so the relay sees the pair while it moves the coins, and
-  writes down neither.
 - The UnifiedPush endpoint an owner registers, if any, which it POSTs the word
   "wake" to when a live socket is not connected. Endpoints on ntfy.sh,
   up.conversations.im or a host in `PUSH_HOSTS` are used at once; any other
@@ -217,7 +208,7 @@ them in `GET /`. A phone keeps the list and, when the address it registered at
 stops answering, tries the others and stays on the one that works; a phone
 whose owner has pinned the relay's TLS key stays on the pinned address, since
 the pin is that host's key. These are doors to one relay, not several relays:
-the accounts, the envelopes and the coin community are the same behind each.
+the accounts and the envelopes are the same behind each.
 
 ### Mixing
 
@@ -339,7 +330,6 @@ reached at a custom domain while requests come in through another sets
 `RELAY_ORIGIN` to the address other relays should fetch its key from.
 Clairix numbers are random per relay, so the same number can exist on two
 relays; the app refuses a second contact with a number it already has.
-ClairixCoin does not cross relays: each relay is its own coin community.
 
 A phone whose relay is blocked or gone can move to another one ("Move to
 another relay" in Comms settings). It registers the identity it already has
@@ -578,7 +568,7 @@ nothing that could confirm who is asking, so a request that names a Clairix
 number on your relay is acted on as it stands. To do it:
 
 1. Set the admin secret once, if it is not set yet (16 characters at least; it
-   also guards coin minting, the abuse-report listing and, with
+   also guards the abuse-report listing and, with
    `OPERATOR_KEYS`, suspending a number):
 
    ```sh
@@ -600,8 +590,8 @@ number on your relay is acted on as it stands. To do it:
 
 The script calls `DELETE /v1/admin/accounts/<number>` with `X-Admin-Secret`.
 It does what the owner's own deletion does: the keys the account claimed are
-released and its mailbox (queued envelopes, push endpoint, pass key, coin
-balance and history) is wiped. Messages already delivered stay on the phones
+released and its mailbox (queued envelopes, push endpoint, pass
+key) is wiped. Messages already delivered stay on the phones
 that received them. The route needs no signed request (you hold no key of the
 account's), is off while `ADMIN_SECRET` is unset, and takes a few tries a minute
 from one address, so the secret cannot be guessed by brute force; the script
@@ -628,62 +618,12 @@ fails while a key is set, `GET /v1/turn` answers 503 rather than STUN only, so
 the app does not take a passing failure for a relay without TURN and set up a
 direct call that tells the contact the caller's address.
 
-### ClairixCoin (off unless you turn it on)
+### ClairixCoin (removed)
 
-Every relay is its own small currency community. Each Clairix number holds a
-balance of ClairixCoin (`AC`) in its mailbox, and a phone pays another by a
-signed request that names the payee's number and the fingerprint of the
-payee's identity key (the key the payer's phone pinned when it added the
-contact, as a lookup of an unlisted number asks); the relay moves the coins
-between the two mailboxes. A number that does not exist and a fingerprint
-that does not match get the same "Payment refused" before any coin moves, so
-paying tells nobody whether a number is real, and coins never go to whoever
-was given a number after the person the payer knew. The recipient hears
-about the payment, with whatever note the payer wrote, inside an end-to-end
-encrypted envelope, and its phone checks it against its own record by id and
-amount.
-
-Each mailbox keeps a record of its own transfers: the id, the amount, the
-hour and whether it came in or went out, the 100 most recent and none older
-than 30 days. It names nobody: not the other party, not a note, and for a
-mint not who minted it (the record says "Minted by the relay"). Nor does it
-share an id with the other side's record: the payer's phone names the payment
-twice, `txid` for its own record and `credit` for the payee's, and tells the
-payee the second only inside the encrypted notice. What the two records still
-have in common is the amount and the hour. A ledger written by an earlier
-version, which named both parties and the moment, is
-rewritten the first time the mailbox's coin is touched, or by the mailbox's
-daily cleanup, whichever comes first.
-
-The coin is on unless the operator switches it off:
-
-```toml
-# wrangler.toml
-[vars]
-COIN = "off"                    # optional: no balances shown, no payments, no starting balance, no minting
-COIN_INITIAL_BALANCE = "100"    # optional: coins every account registered while the coin is on starts with
-```
-
-```sh
-npx wrangler secret put ADMIN_SECRET   # 16+ characters; lets the operator mint (and delete accounts on request)
-```
-
-`GET /` says `"coin": true` while it is on, and the app shows the balance and
-the Pay button only then (a relay from before this setting says nothing, and
-offers the coin, as it always did). While it is off every coin route answers 404,
-nobody can mint and new accounts start with nothing; balances and ledgers
-already there are kept (the ledgers still forget each transfer after 30
-days) and come back if it is switched on again. Minting is
-`POST /v1/admin/coin/mint` with `{"to": "<Clairix number>", "amount": 50}`,
-signed like any request by a registered identity (the operator's own phone,
-say) and carrying `X-Admin-Secret`; it needs the coin on and
-`ADMIN_SECRET` set. `ADMIN_SECRET` guards the operator's other routes too (the
-abuse reports, for one), so while the coin is on, setting it for them makes
-minting possible as well. A single transfer moves at most 1,000,000 AC.
-
-The project's own relay is configured on the live Worker, not in this
-repository: whether the coin is on there, the starting balance and whether
-anyone can mint are its maintainer's settings.
+Relays before 3.0.0 could keep a balance of ClairixCoin for each number. It is
+gone: the coin's routes answer 404, `COIN` and `COIN_INITIAL_BALANCE` are read
+by nothing and can be unset, and the balance and the record of transfers a
+mailbox still holds are deleted by its next daily cleanup.
 
 ### Traffic (navigation)
 
@@ -796,7 +736,7 @@ Signed requests carry `X-Clairix-Number`, `X-Clairix-Ts` (epoch millis, ±5 min)
 | --- | --- | --- |
 | POST | `/v1/register` | Body signed by the new identity's key, dated (`ts`, ±5 min), with `secret` or a one-time `invite` (or neither, while `OPEN_REGISTRATION` is on and the day's number lasts); allocates a Clairix number. 409 when a key is already another account's |
 | POST | `/v1/invites` | Makes a one-time invite: `{code, expiresAt}` (seven days) |
-| GET | `/` | `{service, version, alternates, onion, relayKey, federation, tokens, supporter, coin}`: the relay's other addresses, its onion address, the public key it signs forwarded requests with, which relays it accepts them from, its blind-token keys for this epoch and the next, its Supporter credential key for this year and the next (and whether it checks Play purchases), and whether ClairixCoin is on |
+| GET | `/` | `{service, version, alternates, onion, relayKey, federation, tokens, supporter, coin}`: the relay's other addresses, its onion address, the public key it signs forwarded requests with, which relays it accepts them from, its blind-token keys for this epoch and the next, its Supporter credential key for this year and the next (and whether it checks Play purchases). `coin` is always `false`: apps from before 3.0.0 had ClairixCoin, and show no balance or Pay button when a relay says so |
 | GET | `/i` | Invite landing page (unsigned); the invite is in the URL fragment |
 | GET | `/v1/me` | Own profile, one-time-key count, and whether a pass key is set (`pass`) |
 | PUT | `/v1/pass` | `{key}` (32 bytes, base64; or `null`): the key contacts' passes are made with. 20 an hour |
@@ -819,10 +759,6 @@ Signed requests carry `X-Clairix-Number`, `X-Clairix-Ts` (epoch millis, ±5 min)
 | POST | `/v1/ack` | Delete envelopes the app has stored |
 | GET | `/v1/ws` | Live delivery over a hibernatable WebSocket: `envelope` frames (acked with `{"type":"ack","ids":[…]}`), a `ready` frame after the backlog, a `hb` heartbeat with `next` (the most milliseconds until the following one: two minutes, or with `X-Clairix-Heartbeat: <ms>` on the upgrade, two minutes for ten minutes after an envelope or an ack and that pace otherwise; see "The live connection"), and `pong` for a client's `{"type":"ping"}` |
 | GET | `/v1/turn` | ICE servers for a call: STUN, plus short-lived TURN credentials when a TURN key is configured (503 when a key is configured and minting fails) |
-| GET | `/v1/coin/balance` | `{balance, symbol: "AC"}`: this identity's ClairixCoin. Every coin route answers 404 while `COIN` is off |
-| POST | `/v1/coin/pay` | `{to, pin, amount, txid?, credit?}` → `{txid, credit, balance, ok}`: pays a contact; `pin` is the payee's key fingerprint, and a number that does not exist or a pin that does not match is "Payment refused" before any coin moves; the payer's record keeps `txid`, the payee's `credit` (a request that names `txid` must name a different `credit`; one that names neither gets two fresh ids); 30 a minute |
-| GET | `/v1/coin/history` | `{txs: [{id, amount, ts, direction, note?}]}`: the last transfers, newest first (`?limit=`, up to 100), each dated to the hour; `note` only on a mint |
-| POST | `/v1/admin/coin/mint` | `{to, amount}` with `X-Admin-Secret` → `{ok, balance}`; off unless `COIN` is on and `ADMIN_SECRET` is set |
 | DELETE | `/v1/admin/accounts/:number` | With `X-Admin-Secret` and no signature → `{ok, number}`: deletes the account as `DELETE /v1/me` does, for a deletion requested by email (`scripts/delete-account.mjs`, see above); 404 for no such account; off unless `ADMIN_SECRET` is set; a few tries a minute per address |
 | POST | `/v1/admin/suspend`, `/v1/admin/unsuspend` | `{number}`, signed by an operator identity (its key in `OPERATOR_KEYS`) and with `X-Admin-Secret` → `{ok, number, suspended, since, already}` or `{ok, number, suspended: false, wasSuspended}` (see "Suspending a number"; `scripts/operator.mjs`); 404 for no such account; off unless both settings are set; a few tries a minute per address |
 | POST | `/v1/traffic/probe` | `{region, trip, samples: [{seg, kph, t, lat?, lon?}]}` → `{ok, accepted}`; a traffic token, no identity |

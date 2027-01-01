@@ -50,10 +50,14 @@ class ContactGateTest {
 
     // ── Message requests ─────────────────────────────────────────────────
 
+    /** What an app from before 3.0.0 sent with a ClairixCoin payment; this version makes none and shows none. */
+    private val oldPayment: JSONObject = JSONObject().put(CommsWire.F_VERSION, 1).put(CommsWire.F_TYPE, CommsWire.T_PAYMENT)
+        .put(CommsWire.F_ID, "p1").put("txid", "tx").put(CommsWire.F_TS, 1L).put("amt", 5L)
+
     private val oneToOne: List<JSONObject> = listOf(
         CommsWire.message("m1", 1L, "hi"),
         CommsWire.callOffer("c1", 1L, "v=0"),
-        CommsWire.payment("p1", "tx", 1L, 5L, null),
+        oldPayment,
         CommsWire.voicemail("v1", 1L, "AAAA", 1000L),
         CommsWire.mediaHeader("x1", 1L, "image/jpeg", 1, 1, 0, 10, 1, null, null),
         CommsWire.timer("t1", 1L, 300),
@@ -134,7 +138,7 @@ class ContactGateTest {
             CommsWire.mediaHeader("x1", 1L, "image/jpeg", 1, 1, 0, 10, 1, null, null) to ContactGate.RequestAction.KEEP,
             CommsWire.mediaChunk("x1", 0, "AAAA") to ContactGate.RequestAction.KEEP,
             CommsWire.voicemail("v1", 1L, "AAAA", 1000L) to ContactGate.RequestAction.KEEP,
-            CommsWire.payment("p1", "tx", 1L, 5L, null) to ContactGate.RequestAction.KEEP,
+            oldPayment to ContactGate.RequestAction.KEEP,
             CommsWire.callOffer("c1", 1L, "v=0") to ContactGate.RequestAction.MISSED_CALL,
             CommsWire.callRinging("c1") to ContactGate.RequestAction.IGNORE,
             CommsWire.callAnswer("c1", "v=0") to ContactGate.RequestAction.IGNORE,
@@ -186,7 +190,7 @@ class ContactGateTest {
     fun whatTheySentIsReportableAndWhatTheirPhoneDoesOnItsOwnIsNot() {
         for (p in listOf(
             CommsWire.message("m1", 1L, "hi"), CommsWire.mediaHeader("x1", 1L, "image/jpeg", 1, 1, 0, 10, 1, null, null),
-            CommsWire.voicemail("v1", 1L, "AAAA", 1000L), CommsWire.payment("p1", "tx", 1L, 5L, null),
+            CommsWire.voicemail("v1", 1L, "AAAA", 1000L), oldPayment,
             CommsWire.callOffer("c1", 1L, "v=0"), CommsWire.groupMsg("g1", "hi", "gm1", 1L), CommsWire.groupCtrl("g1", CommsWire.OP_ADD),
             CommsWire.threat("g1", "t1", 1L, "CATCHER", "HIGH", 1.0, 2.0, "t", "d", 2L), CommsWire.panic("g1", "s1", 1L, null, null, null),
             CommsWire.timer("t1", 1L, 300)

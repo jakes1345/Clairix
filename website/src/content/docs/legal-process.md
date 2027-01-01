@@ -1,6 +1,6 @@
 ## Who would receive a request {#operator}
 
-Clairix has one maintainer, an individual, who writes the app and runs the project relay: the relay the in-app relay list calls "Clairix", run by "The Clairix project". That name is not a company, a foundation or any other legal entity. None exists yet, so this page names no jurisdiction of its own: a request about the project relay reaches the maintainer personally, under whatever law applies to them. When an entity exists, this page will name it and the jurisdiction whose legal process it answers, and the change will be dated here.
+Clairix has one maintainer, an individual, who makes the app and runs the project relay: the relay the in-app relay list calls "Clairix", run by "The Clairix project". That name is not a company, a foundation or any other legal entity. None exists yet, so this page names no jurisdiction of its own: a request about the project relay reaches the maintainer personally, under whatever law applies to them. When an entity exists, this page will name it and the jurisdiction whose legal process it answers, and the change will be dated here.
 
 The project relay runs on Cloudflare Workers, and calls that go through a TURN server use Cloudflare's. Cloudflare, Inc. is a US company and can be served directly, without the maintainer being asked or told. What it holds for the relay is the same storage described below, and its network sees the IP address of every connection while it is open. The relay's request logs (Cloudflare's Workers logs) are switched off; what Cloudflare's network keeps about connections is under Cloudflare's own policies.
 
@@ -22,7 +22,6 @@ Only what the relay stores. Per Clairix number, that is:
 | Whether the number was made without an invite, as the day its first two weeks end | Until the account is deleted |
 | That someone, never who, took one of the number's one-time keys to start a conversation | The exact time for up to 15 minutes, until a message follows; if none does, the day, for 30 days |
 | A note that each of its keys belongs to the number | Until the account is deleted |
-| ClairixCoin, in Clairix Full on a relay that offers it: the balance, and for each transfer its id, the amount, the hour and whether it came in or went out (never who paid whom; the two sides' records of a transfer carry different ids, though the same amount in the same hour can hint at a pair) | The balance until the account is deleted; each transfer for 30 days at most, the 100 most recent |
 | That the number is suspended, and the day the suspension began, only if the operator suspended it ([abuse policy](https://github.com/jakes1345/Clairix/blob/main/docs/ABUSE.md)); never why | Until the suspension is lifted or the account is deleted |
 | Rate-limit allowances, as a count and the hour | Until they refill |
 | The nonce of each signed request | 5 minutes |

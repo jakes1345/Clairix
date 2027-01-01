@@ -40,7 +40,7 @@ import {
 } from "./comms-logic";
 import { HttpError, base64ToBytes, json, jsonText, normaliseNumber, randomNumber, requireSecret, secretEquals, sha256Hex, timingSafeEqual, type Env } from "./env";
 import { KNOWN_REGIONS } from "./regions";
-import { INVITE_TTL_MS, Mailbox, MAX_ENVELOPE_B64, SUSPENDED, type CoinTx, type Profile, type SignedKey } from "./mailbox";
+import { INVITE_TTL_MS, Mailbox, MAX_ENVELOPE_B64, SUSPENDED, type Profile, type SignedKey } from "./mailbox";
 import { invitePage, invitePageCsp } from "./invite-page";
 import {
   FED_CLAIMS_BURST,
@@ -170,20 +170,6 @@ export { IncidentCache, Mailbox, Traffic };
  *   GET    /v1/ws                                          → live delivery (hibernatable WebSocket)
  *   GET    /v1/turn                                        → ICE servers for a call, with TURN credentials minted
  *                                                            for this request alone
- * ClairixCoin (each relay is its own coin community; balances live in the mailboxes). On unless COIN is
- * "off": then every route below answers 404, and GET / says coin: false, so the app shows no balance:
- *   GET    /v1/coin/balance                                → {balance, symbol: "AC"}
- *   POST   /v1/coin/pay        {to, pin, amount, txid?, credit?} → {txid, credit, balance, ok}: moves coins to a contact; pin is the
- *                                                            fingerprint of the payee's identity key, as a lookup
- *                                                            takes. A number that does not exist and a pin that does
- *                                                            not match are refused alike, before any coin moves. A
- *                                                            repeat with the same txid moves nothing twice. The payer's
- *                                                            ledger keeps the debit under txid, the payee's the credit
- *                                                            under credit (a second id the payer's phone chose), so the
- *                                                            two ledgers share no id
- *   GET    /v1/coin/history                                → {txs: [{id, amount, ts, direction, note?}]}, newest first:
- *                                                            the hour, never the moment, and no counterparty
- *   POST   /v1/admin/coin/mint {to, amount}                → {ok, balance}; X-Admin-Secret must match ADMIN_SECRET
  * The operator (no signature; X-Admin-Secret must match ADMIN_SECRET; a few tries a minute per address):
  *   DELETE /v1/admin/accounts/:number                      → {ok, number}: deletes the account as DELETE /v1/me
  *                                                            does, for a deletion requested by email
@@ -283,9 +269,9 @@ async function route(request: Request, env: Env): Promise<Response> {
         console.error("supporter key unavailable", e);
         return null;
       }),
-      // Whether this relay offers ClairixCoin (on unless COIN=off): the app
-      // hides the balance and the Pay button when this is false.
-      coin: coinOn(env),
+      // ClairixCoin was removed in 3.0.0. An app from before that shows a
+      // balance and a Pay button unless a relay says it has no coin.
+      coin: false,
     });
   }
 
@@ -586,85 +572,6 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ iceServers: servers, turn: servers.some((s) => s.urls.some((u) => u.startsWith("turn"))) });
   }
 
-  // ── ClairixCoin ─────────────────────────────────────────────────────────
-  if (path === "/v1/coin/balance" && request.method === "GET") {
-    requireCoin(env);
-    return json({ balance: await me.getBalance(), symbol: COIN_SYMBOL });
-  }
-
-  if (path === "/v1/coin/pay" && request.method === "POST") {
-    requireCoin(env);
-    const allowed = await me.rateOk("pay", Mailbox.PAY_LIMIT);
-    if (!allowed.ok) throw new HttpError(429, "Too many payments; try again in a minute", allowed.retryAfter);
-    const body = parseJson<{ to?: unknown; pin?: unknown; amount?: unknown; txid?: unknown; credit?: unknown }>(bodyText);
-    const to = typeof body.to === "string" ? normaliseNumber(body.to) : null;
-    if (!to) throw new HttpError(400, "to must be a Clairix number");
-    if (to === profile.number) throw new HttpError(400, "You cannot pay yourself");
-    const pin = coinPin(body.pin);
-    const amount = coinAmount(body.amount);
-    const them = env.MAILBOX.get(env.MAILBOX.idFromName(to));
-    // The phone names the payment, so a request it had to repeat (the answer
-    // lost on the network) is the same payment: the debit and the credit are
-    // each made once per txid, and a repeat gets the balance as it stands.
-    const named = typeof body.txid === "string" && TXID_RE.test(body.txid);
-    const txid = named ? (body.txid as string).toLowerCase() : crypto.randomUUID();
-    // The payee's mailbox keeps the credit under another id ([coinCreditId]),
-    // which the payer's phone also chose and tells the payee only inside the
-    // end-to-end encrypted notice, so the two ledgers share no id.
-    const credit = coinCreditId(body.credit, named, txid);
-    // The payer shows it already knows whom it pays: the fingerprint of the
-    // payee's identity key, which its phone pinned when it added the contact,
-    // as a lookup of an unlisted number asks. A number that does not exist
-    // and a pin that does not match get the same answer, before any coin
-    // moves and whatever the payer holds, so paying tells nobody whether a
-    // number is real; and coins go only to the key the payer's phone knows,
-    // never to whoever was given the number since.
-    const payee = await them.profile();
-    if (!payee || !timingSafeEqual(await fingerprint(payee.ed25519), pin)) throw new HttpError(400, "Payment refused");
-    // A suspended payee is refused the same way, before any coin moves.
-    if (await them.suspension()) throw new HttpError(400, "Payment refused");
-    const debited = await me.debit(amount, txid);
-    if (!debited.ok) throw new HttpError(400, debited.reason ?? "Payment refused");
-    let credited: number | null;
-    try {
-      credited = await them.credit(amount, credit);
-    } catch (e) {
-      await refundPayment(me, amount, txid, e);
-      throw e;
-    }
-    if (credited === null) {
-      // The payee's account was deleted between the check and the credit.
-      await refundPayment(me, amount, txid, "no such number");
-      throw new HttpError(400, "Payment refused");
-    }
-    return json({ txid, credit, balance: debited.balance, ok: true });
-  }
-
-  if (path === "/v1/coin/history" && request.method === "GET") {
-    requireCoin(env);
-    const raw = Number(url.searchParams.get("limit") ?? "");
-    const limit = Number.isFinite(raw) && raw > 0 ? Math.min(100, Math.floor(raw)) : 50;
-    const txs: CoinTx[] = await me.txHistory(limit);
-    return json({ txs });
-  }
-
-  if (path === "/v1/admin/coin/mint" && request.method === "POST") {
-    requireCoin(env);
-    const secret = requireSecret(env, "ADMIN_SECRET");
-    const given = request.headers.get("x-admin-secret") ?? "";
-    if (!(await secretEquals(given, secret))) throw new HttpError(403, "Admin secret rejected");
-    const body = parseJson<{ to?: unknown; amount?: unknown }>(bodyText);
-    const to = typeof body.to === "string" ? normaliseNumber(body.to) : null;
-    if (!to) throw new HttpError(400, "to must be a Clairix number");
-    const amount = coinAmount(body.amount);
-    const them = env.MAILBOX.get(env.MAILBOX.idFromName(to));
-    if (!(await them.profile())) throw new HttpError(404, "No such Clairix number on this relay");
-    // Recorded as a mint, in the same words for every mint: not which phone minted it.
-    const balance = await them.credit(amount, crypto.randomUUID(), true);
-    if (balance === null) throw new HttpError(404, "No such Clairix number on this relay");
-    return json({ ok: true, balance });
-  }
-
   // ── The operator: a signed operator identity and the admin secret ─────
   if ((path === "/v1/admin/suspend" || path === "/v1/admin/unsuspend") && request.method === "POST") {
     return adminSuspend(env, request, profile, bodyText, path === "/v1/admin/suspend");
@@ -681,7 +588,7 @@ async function route(request: Request, env: Env): Promise<Response> {
  * request is signed by an identity registered here, as every request in this
  * section is (route() has checked it, nonce and all); that identity's key is
  * one OPERATOR_KEYS lists; and X-Admin-Secret matches ADMIN_SECRET, compared in
- * constant time, as the coin mint compares it. Off while either setting is
+ * constant time. Off while either setting is
  * unset, and a few tries a minute per address, as the other admin routes.
  *
  * What suspension does is Mailbox.suspend: the number cannot sign in, its
@@ -806,9 +713,9 @@ const ENVELOPE_FORMAT_2 = 2;
  * request by email (scripts/delete-account.mjs; the runbook is README.md,
  * "Deleting an account on request"). It does what the owner's own DELETE
  * /v1/me does: the keys the account claimed are released and its mailbox
- * (queued envelopes, push endpoint, pass key, coin balance and history) is
- * wiped. Guarded like the coin mint above, by the timing-safe X-Admin-Secret
- * check, and off unless ADMIN_SECRET is set; unlike the mint it takes no signed
+ * (queued envelopes, push endpoint, pass key) is
+ * wiped. Guarded by the timing-safe X-Admin-Secret
+ * check, and off unless ADMIN_SECRET is set; it takes no signed
  * request, because the operator holds no key of the account's to sign with.
  * Each address gets a few tries a minute, as registration does, so the secret
  * cannot be guessed by brute force. Reached before signatures are parsed (see
@@ -1165,29 +1072,6 @@ async function refreshWzdx(env: Env, now: number): Promise<void> {
   }
 }
 
-const COIN_SYMBOL = "AC";
-
-/** The COIN values that switch ClairixCoin off; anything else, unset included, leaves it on. */
-const COIN_OFF = new Set(["off", "false", "0", "no"]);
-
-/**
- * Whether this relay offers ClairixCoin: yes unless its operator switched it
- * off (COIN=off), as it always did before the setting existed. Switched off,
- * the coin routes answer 404, a new account starts with nothing whatever
- * COIN_INITIAL_BALANCE says, nobody can mint, and GET / says coin: false,
- * which is what makes the app hide the balance and the Pay button. Switching
- * it off keeps the balances and ledgers there are; the ledgers still forget
- * each transfer after 30 days.
- */
-function coinOn(env: Pick<Env, "COIN">): boolean {
-  return !COIN_OFF.has((env.COIN ?? "").trim().toLowerCase());
-}
-
-/** Refuses a coin request on a relay whose operator switched the coin off. */
-function requireCoin(env: Env): void {
-  if (!coinOn(env)) throw new HttpError(404, "ClairixCoin is off on this relay");
-}
-
 /**
  * The other addresses this relay answers at, from RELAY_ALTERNATES: https
  * origins only, trimmed, at most eight. A phone that registered at one address
@@ -1211,62 +1095,6 @@ function alternates(env: Env): string[] {
 function onionAddress(env: Env): string | null {
   const value = (env.RELAY_ONION ?? "").trim().replace(/\/+$/, "").toLowerCase();
   return /^http:\/\/[a-z2-7]{56}\.onion$/.test(value) ? value : null;
-}
-
-/** A payment id the phone chose: a UUID, so nothing else names two payments alike. */
-const TXID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** A whole number of coins between 1 and the single-transfer cap, or a 400. */
-function coinAmount(raw: unknown): number {
-  if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 1 || raw > Mailbox.MAX_SINGLE_TRANSFER) {
-    throw new HttpError(400, `amount must be a whole number from 1 to ${Mailbox.MAX_SINGLE_TRANSFER}`);
-  }
-  return raw;
-}
-
-/**
- * The payee's key fingerprint a payment names (as fingerprint() makes it, and
- * a lookup's pin is), or a 400. Checked for its form only, before anything
- * about the payee is read, so the answer says nothing about the number.
- */
-function coinPin(raw: unknown): string {
-  if (typeof raw !== "string" || raw.length === 0 || raw.length > 64) throw new HttpError(400, "pin must be the payee's key fingerprint");
-  return raw;
-}
-
-/**
- * The id the payee's mailbox keeps a payment's credit under, or a 400. The
- * payer's mailbox keeps the debit under [txid]; were the credit kept under the
- * same id, anyone reading the relay's storage could join the two ledgers and
- * read off who paid whom. So the payer's phone chooses a second id ([raw])
- * and tells it to the payee only inside the end-to-end encrypted payment
- * notice. A phone that names its payment ([named], so that a repeated request
- * is the same payment) must name the credit too, and differently, or a repeat
- * would be credited under a new id; a request that names neither gets two
- * fresh ids. Checked for its form only, before anything about the payee is read.
- */
-function coinCreditId(raw: unknown, named: boolean, txid: string): string {
-  if (typeof raw === "string" && TXID_RE.test(raw)) {
-    const credit = raw.toLowerCase();
-    if (credit === txid) throw new HttpError(400, "credit must differ from txid");
-    return credit;
-  }
-  if (raw !== undefined && raw !== null) throw new HttpError(400, "credit must be a UUID");
-  if (named) throw new HttpError(400, "A payment that names its txid must name its credit too");
-  return crypto.randomUUID();
-}
-
-/**
- * Gives the payer back [amount] for the payment [txid], which was debited and
- * then could not be credited ([cause] says why). If even that fails the error
- * is logged with the txid, so the operator can put it right by hand.
- */
-async function refundPayment(me: MailboxStub, amount: number, txid: string, cause: unknown): Promise<void> {
-  try {
-    await me.credit(amount, `${txid}:refund`);
-  } catch (refund) {
-    console.error(`coin payment ${txid} for ${amount}: the credit failed and so did the refund`, cause, refund);
-  }
 }
 
 /**
@@ -1370,11 +1198,6 @@ async function register(env: Env, request: Request, bodyText: string): Promise<R
         if (openBox) await openBox.releaseOpenRegistration(openCode);
         throw new HttpError(409, "One of these keys is already registered to another Clairix number");
       }
-      // A new member of this relay's coin community starts with what the
-      // operator set; nothing when they set nothing or the coin is off.
-      // Not to a number made without an invite: free coin per sign-up is what a farm of them would take.
-      const initial = coinOn(env) && !openBox ? parseInt(env.COIN_INITIAL_BALANCE ?? "0", 10) : 0;
-      if (Number.isInteger(initial) && initial > 0) await mailbox.setInitialBalance(initial);
       return json({ number, profile: publicProfile(profile), oneTimeKeys: oneTimeKeys.length }, 201);
     }
   }
@@ -1473,8 +1296,8 @@ function publicProfile(p: Profile) {
 /**
  * The relay API this Worker speaks; 3 is anonymous sending, claim tickets and
  * checked push endpoints; 4 is lookups by body, anonymous traffic and no
- * stored activity times; 5 is no lookups by URL at all, payments that name
- * the payee's key, a coin ledger that names nobody, and "coin" at GET /.
+ * stored activity times; 5 is no lookups by URL at all. (Relays at 5 from
+ * before 3.0.0 also had ClairixCoin, which "coin" at GET / told apps.)
  */
 const API_VERSION = 5;
 

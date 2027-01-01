@@ -356,7 +356,6 @@
     <ID>UseCheckOrError:CallManager.kt$CallManager$throw IllegalStateException("Relay-only calls need the relay's call servers, and none are available right now")</ID>
     <ID>UseCheckOrError:CallManager.kt$CallManager$throw IllegalStateException("WebRTC refused to create a connection")</ID>
     <ID>UseCheckOrError:CommsDb.kt$CommsDb$throw IllegalStateException("could not move the sealed database into place")</ID>
-    <ID>UseCheckOrError:CommsRepository.kt$CommsRepository$throw IllegalStateException("Your relay does not offer ClairixCoin")</ID>
     <ID>UseCheckOrError:IdentityStore.kt$IdentityStore$throw IllegalStateException("No identity")</ID>
     <ID>UseCheckOrError:IdentityStore.kt$IdentityStore$throw IllegalStateException("The identity's pickle key is unavailable; the Keystore refused to unwrap it")</ID>
     <ID>UseCheckOrError:NavViewModel.kt$NavViewModel$throw IllegalStateException("This map is too large for this phone's memory")</ID>
@@ -373,14 +372,12 @@
     <ID>UseRequire:CommsMedia.kt$CommsMedia$throw IllegalArgumentException("That image is too large to send even after compression")</ID>
     <ID>UseRequire:CommsMedia.kt$CommsMedia$throw IllegalArgumentException("That video is empty")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("${contact.name.ifBlank { formatClairixNumber(number) }} is already in the group")</ID>
-    <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("${contactLabel(contact)} is on ${relayLabel(contact.relay)}; ClairixCoin moves only between people on the same relay")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("A group holds at most $MAX_GROUP_MEMBERS members")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("Empty message")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("Give the group a name")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("Leave the group instead")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("No GPS fix to attach; a shared threat needs a position")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("That is your own Clairix number")</ID>
-    <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("The amount must be at least 1 $COIN_SYMBOL")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("The file is empty")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("The file is too large to send")</ID>
     <ID>UseRequire:CommsRepository.kt$CommsRepository$throw IllegalArgumentException("The recording is empty")</ID>

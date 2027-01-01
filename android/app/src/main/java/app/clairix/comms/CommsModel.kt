@@ -154,7 +154,7 @@ const val STATUS_RECEIVING = "receiving"
 
 /** Status value of a [ChatMessage] that records a call in the conversation. */
 const val STATUS_CALL = "call"
-/** Status value of a [ChatMessage] that records a ClairixCoin payment; its body is the line to show. */
+/** Status value of a [ChatMessage] that records a ClairixCoin payment from before 3.0.0, which removed the coin; its body is the line to show. */
 const val STATUS_PAYMENT = "payment"
 /** Status value of a [ChatMessage] that carries a voicemail; its body is [VoicemailBody] JSON. */
 const val STATUS_VOICEMAIL = "voicemail"
@@ -169,23 +169,6 @@ const val STATUS_SYSTEM = "system"
  * (a voicemail bubble would turn into a wall of base64 text).
  */
 val TYPE_STATUSES = setOf(STATUS_CALL, STATUS_PAYMENT, STATUS_VOICEMAIL, STATUS_SYSTEM)
-
-/** The ticker every relay's coin community uses. */
-const val COIN_SYMBOL = "AC"
-
-/** A ClairixCoin transfer with a contact, as this phone recorded it. */
-data class CoinTx(
-    /** UUID chosen by the payer's phone; also the id of the message that shows it in the conversation. */
-    val id: String,
-    /** The other party's Clairix number. */
-    val peer: String,
-    val direction: Direction,
-    val amount: Long,
-    val ts: Long,
-    val note: String,
-    /** The relay's transaction id. */
-    val txid: String
-)
 
 /** What a [STATUS_VOICEMAIL] message's body holds: the recording, base64 AMR-NB, and its length. */
 data class VoicemailBody(val audioB64: String, val durationMs: Long) {
@@ -302,11 +285,7 @@ data class CommsState(
     val error: String? = null,
     val lastSync: Long = 0L,
     /** One-time keys the relay still holds for us. */
-    val relayOneTimeKeys: Int = -1,
-    /** ClairixCoin on this relay, or -1 until the relay has said. */
-    val balance: Long = -1L,
-    /** Whether the relay offers ClairixCoin (its `GET /` says "coin": true); see [CoinRules.shown]. */
-    val coin: Boolean = false
+    val relayOneTimeKeys: Int = -1
 )
 
 /**

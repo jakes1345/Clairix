@@ -30,9 +30,9 @@ dimensions (`edition` first, then `tier`, so a variant reads `<edition><Tier>`):
 
 | Variant | Edition | What it is | Where it goes |
 |---|---|---|---|
-| `fullSuite` | Full | The whole app, including the Card Vault with NFC card emulation and ClairixCoin | `clairix-<tag>.apk` on GitHub Releases and clairix.app |
+| `fullSuite` | Full | The whole app, including the Card Vault with NFC card emulation | `clairix-<tag>.apk` on GitHub Releases and clairix.app |
 | `fullComms` | Full | Clairix Comms: encrypted messages, calls, groups and SOS, with the duress phrase, fake call and Wipe Clairix; no scanner | `clairix-comms-<tag>.apk` on GitHub Releases |
-| `playSuite` | Play | The whole app **without** card emulation, the Card Vault or ClairixCoin | `clairix-play-<tag>.aab`, for the Play Console (the listing is not public yet) |
+| `playSuite` | Play | The whole app **without** card emulation or the Card Vault | `clairix-play-<tag>.aab`, for the Play Console (the listing is not public yet) |
 | `fossSuite` | Foss | The full edition's whole app **without** Google Play services or Firebase | `clairix-foss-<tag>.apk` on GitHub Releases from 3.0.0 Beta 9, so F-Droid can check its build against it; meant for F-Droid, not submitted (`docs/DISTRIBUTION.md`, "F-Droid") |
 | `fossComms` | Foss | Clairix Comms, the same without Google Play services | Nowhere yet |
 
@@ -46,12 +46,8 @@ How the Play edition leaves those features out:
   none of them is in a Play build (or in the comms-only build). `src/play`
   supplies a `CardEmulationBridge` with no service behind it. The release
   workflow fails if the Play manifest ever declares a HostApduService.
-- **Card Vault and ClairixCoin.** `BuildConfig.CARD_VAULT` and
-  `BuildConfig.CLAIRIX_COIN` are `false` in the Play edition. The NFC tab shows
-  no vault, save or emulate controls; COMMS shows no balance and no Pay button;
-  and the relay's `/v1/coin/*` endpoints are never called. In the Full edition
-  the balance and the Pay button appear unless the relay's `GET /` says
-  `"coin": false` (its operator set `COIN=off`) or a coin request answers 404.
+- **Card Vault.** `BuildConfig.CARD_VAULT` is `false` in the Play edition: the
+  NFC tab shows no vault, save or emulate controls.
 
 Everything else (scanner, tools, map, navigation, COMMS) is identical.
 

@@ -7,8 +7,7 @@
 #   TURN_KEY_API_TOKEN   Optional, for calls: its API token
 #   ADMIN_SECRET         Optional: lets the operator delete an account on an emailed request
 #                        (DELETE /v1/admin/accounts/:number, scripts/delete-account.mjs), read the
-#                        abuse reports, suspend a number (with OPERATOR_KEYS below; docs/ABUSE.md) and,
-#                        for ClairixCoin, mint coins (POST /v1/admin/coin/mint)
+#                        abuse reports, and suspend a number (with OPERATOR_KEYS below; docs/ABUSE.md)
 #   HERE_API_KEY         Optional, for navigation: HERE Traffic API v7 key; GET /v1/traffic/incidents
 #                        reports HERE as "off" without it
 #   TOMTOM_API_KEY       Optional, for navigation: TomTom Traffic API key; likewise "off" without it
@@ -23,11 +22,6 @@
 #                        purchase with Google before exchanging it for Supporter credentials
 #
 # Plain variables (may go in [vars] below):
-#   COIN                 Optional: "off" switches ClairixCoin off (no balances shown, no payments,
-#                        no starting balance, no minting); unset: on. Whether the project's own
-#                        relay switches it off is set on the live Worker by its maintainer
-#   COIN_INITIAL_BALANCE ClairixCoin every new registration starts with while the coin is on, e.g. "100";
-#                        unset: none
 #   OPERATOR_KEYS        Optional: comma-separated Ed25519 public keys of the operator identities
 #                        (`node scripts/operator.mjs register` makes one and prints its key). Suspending
 #                        a number (POST /v1/admin/suspend) needs a request signed by one of them as well
@@ -83,7 +77,7 @@ main = "src/index.ts"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Variables set in the Cloudflare dashboard (COIN and the rest above) stay as
+# Variables set in the Cloudflare dashboard (any of the above) stay as
 # they are on each deploy; the ones below are added to them.
 keep_vars = true
 
@@ -94,8 +88,8 @@ enabled = false
 
 # Open registration (docs/ABUSE.md): anyone can get a number with no invite,
 # up to 50 a UTC day for the whole relay and within the per-address limit. A
-# number made this way is new for two weeks: it cannot make invites, starts
-# with no ClairixCoin and is issued at most 200 delivery tokens an hour.
+# number made this way is new for two weeks: it cannot make invites
+# and is issued at most 200 delivery tokens an hour.
 [vars]
 OPEN_REGISTRATION = "on"
 OPEN_REGISTRATION_PER_DAY = "50"

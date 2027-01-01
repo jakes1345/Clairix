@@ -44,7 +44,7 @@ If you choose to use Comms, your phone registers with the Clairix relay server. 
 
 Messages, voice notes, photos, videos, emergency (SOS) alerts and calls are end-to-end encrypted. The relay cannot read their content and does not learn who sent a message. Call audio travels directly between the two phones, or through a relay server that cannot decrypt it.
 
-Before delivery the relay holds each envelope a random few seconds and releases it together with others, so that timing does not pair a sender with a recipient. The relay can observe the recipient of each envelope, its size and the time it was queued. A send is not signed and names no account: it spends one of the single-use tokens above, and the token's hash does not say which account it was issued to. Like any server, the relay handles the network address a request comes from while answering it. We do not keep request logs, and the relay stores nothing that says when you were last online, beyond the hour of a ClairixCoin transfer you make (section 2.4) and the hour of a rate-limit allowance that has not yet refilled. It also keeps the day your number was made, whether it can be looked up, and, for a number made without an invite, the day it stops counting as new: until then it cannot make invites, starts with no ClairixCoin and gets fewer delivery tokens.
+Before delivery the relay holds each envelope a random few seconds and releases it together with others, so that timing does not pair a sender with a recipient. The relay can observe the recipient of each envelope, its size and the time it was queued. A send is not signed and names no account: it spends one of the single-use tokens above, and the token's hash does not say which account it was issued to. Like any server, the relay handles the network address a request comes from while answering it. We do not keep request logs, and the relay stores nothing that says when you were last online, beyond the hour of a rate-limit allowance that has not yet refilled. It also keeps the day your number was made, whether it can be looked up, and, for a number made without an invite, the day it stops counting as new: until then it cannot make invites and gets fewer delivery tokens.
 
 ### 2.2 Contacts on other relays
 
@@ -56,9 +56,9 @@ If you turn on the offline mesh (off by default), texts, group texts and SOS ale
 
 If you also pair a Meshtastic LoRa radio, the same sealed envelopes go out over LoRa on the radio's primary channel, and other radios pass them on up to three times: at most ten packets every ten minutes, each message at most twice. Anyone listening on that channel can see that packets went by and your radio's Meshtastic node number, never what is in them or whose they are. Photos and voice notes do not go over LoRa. The offline mesh and the LoRa link are in Clairix Full only.
 
-### 2.4 ClairixCoin (Clairix Full only)
+### 2.4 ClairixCoin (discontinued)
 
-ClairixCoin is in Clairix Full, on any relay whose operator has not switched it off. If you use it, the relay keeps your balance and, for each transfer you make or receive, its id, the amount, the hour it was made and whether it came in or went out. It does not record who paid whom: your phone tells the person you pay inside an end-to-end encrypted notice, together with any note you add, and the relay sees who pays whom only while it moves the coins. Your record and theirs of the same transfer carry different ids, so they cannot be matched by id; the same amount in the same hour on two accounts can still hint at a pair. It keeps the 100 most recent transfers per account, none for longer than 30 days, and the balance until you delete your account. ClairixCoin is an in-app token with no monetary value.
+Clairix Full up to 3.0.0 Beta 10 had ClairixCoin, an in-app token with no monetary value, on relays that offered it. It has been removed. Our relay no longer offers it to any version of the app, and deletes the balance and the record of transfers it held for an account within about a day. Updating the app deletes the list of transfers on your phone; a line in a conversation that showed one stays until you delete it. A relay someone else runs keeps what it had until its operator updates it.
 
 ### 2.5 Emergency alerts
 
@@ -128,7 +128,7 @@ HERE Technologies and TomTom supply the traffic incidents described in section 2
 
 If you set up push wake-ups, the push server your UnifiedPush distributor uses (ntfy.sh, up.conversations.im, or one you or your distributor chose) is run by whoever runs it, under their own terms. The relay sends it a message saying only "wake" when something arrives for you while your phone is not connected to the relay, or has not confirmed a delivery within a few seconds, one wake covering what arrives until your phone next fetches or for 30 seconds, so it learns when, not what or from whom. When you set up a push server other than ntfy.sh or up.conversations.im, the relay first sends it a one-time code, which your phone sends back to prove the address is yours.
 
-GitHub hosts the signed files the app downloads (sections 2.7 and 2.10) under GitHub's own privacy policy. With "Connect through Tor" on in Comms, what Clairix says to relays, and the daily signed files, go through the Tor network, run by volunteers; its entry relay sees your IP address and that you use Tor, not where the traffic goes.
+GitHub hosts the signed files the app downloads (sections 2.7 and 2.10) under GitHub's own privacy policy. With "Connect through Tor" on in Comms, what Clairix says to relays, and the daily signed files, go through the Tor network, run by volunteers; its entry relay sees your IP address and that you use Tor, not where the traffic goes. Map tiles, map downloads and place searches do not go through Tor.
 
 Google Play services, where it is installed on your phone, is not a provider of ours: it is Google's own service, run under Google's privacy policy (https://policies.google.com/privacy). It handles the Wi-Fi and cell identifiers described in section 2.11 when it works out your position, and we receive nothing from it. Satellite-only positioning keeps Clairix's requests away from it.
 
@@ -147,9 +147,9 @@ In particular:
 ## 6. Deleting your data
 
 - **On your device.** Use Wipe Clairix (Comms → menu → Wipe Clairix, or Settings → Wipe Clairix; type WIPE), or uninstall the app.
-- **On the relay.** Wipe Clairix and Delete identity and number (Settings → Wipe and delete, or Comms → Settings) both ask the relay to delete your account: your keys, queued envelopes, push endpoint and, in Clairix Full, your coin balance and transfer history. If the relay cannot be reached, the request waits on your phone and is tried again for up to a day. A few things are not removed straight away:
+- **On the relay.** Wipe Clairix and Delete identity and number (Settings → Wipe and delete, or Comms → Settings) both ask the relay to delete your account: your keys, queued envelopes, push endpoint and pass key. If the relay cannot be reached, the request waits on your phone and is tried again for up to a day. A few things are not removed straight away:
   - Anonymous traffic samples expire within two hours.
-  - People you have messaged keep their own copies of your messages, and in Clairix Full, people you sent coins to keep their own record of the transfer.
+  - People you have messaged keep their own copies of your messages.
 - **By email.** You can also write to support@clairix.app and ask us to delete your relay account. Tell us your Clairix number. We have no other way to identify your account. Requests are handled within 30 days.
 - **Automatic expiry.** Relay data expires on its own as described above.
 

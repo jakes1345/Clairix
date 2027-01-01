@@ -67,7 +67,6 @@ SOS to groups with end-to-end encrypted location; duress phrase; scheduled fake 
 - No ads, analytics SDK, advertising SDK or crash reporter.
 - Scan results, timeline, location history, app list and unlock ledger stay on the device. Android backup disabled.
 - Relay holds the Clairix number, public keys, queued envelopes (30 days), push endpoint, pass key, hashes of single-use tokens, invites (7 days), and reports against a number (90 days at most, never who reported). Full table at https://clairix.app/security#relay.
-- Clairix Full, on a relay that offers ClairixCoin: the balance, and for each transfer made or received the amount and the hour, the 100 most recent and none older than 30 days, deleted with the account. Never who paid whom.
 - Full list of network destinations published at https://clairix.app/security.
 
 ### Technology
@@ -78,7 +77,8 @@ Kotlin and Jetpack Compose. Encryption in Rust (vodozemac) exposed through UniFF
 
 We ask reporters to keep two things in mind:
 
-- **Clairix does not claim to find everything.** The app states its limits in each feature, and we would rather be quoted on the limits than on a promise we did not make. Analogue wireless cameras, memory-card-only cameras, trackers without Bluetooth and root-level spyware are examples of what it cannot detect.
+- **Clairix does not claim to find everything.** Camera and tracker detection has not yet been measured against real cameras and real tags, so there is no success rate to quote. The app states its limits in each feature, and we would rather be quoted on the limits than on a promise we did not make. Analogue wireless cameras, memory-card-only cameras, trackers without Bluetooth and root-level spyware are examples of what it cannot detect.
+- **Most of the code was written with AI.** One maintainer builds Clairix with Anthropic's Claude, and the public commit history names it on the commits it worked on. Clairix has had no independent audit.
 - **We publish no user numbers, testimonials or awards** unless they are real and verifiable. We have no analytics in the app, so we do not know how many people use it, and we will say so if asked.
 
 Clairix is published without a named spokesperson. Written answers to questions are available by email and may be attributed to "the Clairix team".

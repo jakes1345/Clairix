@@ -371,7 +371,8 @@ twice on two machines in CI, which fails unless the two builds agree.
     coin route answers 404, and the app shows no balance or Pay button on a
     relay whose `GET /` says `"coin": false`. Unset, the coin stays on, as it
     always was. The project relay's settings are its maintainer's, on the
-    live service.
+    live service. **Done in 3.0.0:** ClairixCoin is removed from the app and
+    the relay, and what a relay still held of it is deleted.
 26. **TURN**: 10/min, 2 h TTL, no daily cap, no call required. *Reported.*
     **Done:** thirty credentials an hour per account on top of the ten a
     minute, as a stored allowance kept to the hour. A call being signalled

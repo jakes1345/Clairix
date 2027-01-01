@@ -16,12 +16,16 @@ class KeyChangeGuardTest {
     /** The same number after a first message arrived from new keys. */
     private val changed = trusted.copy(ed25519 = "ED-NEW", curve25519 = "CURVE-NEW", verified = false, keyChanged = true)
 
+    /** What an app from before 3.0.0 sent with a ClairixCoin payment; this version makes none and shows none. */
+    private val oldPayment: JSONObject = JSONObject().put(CommsWire.F_VERSION, 1).put(CommsWire.F_TYPE, CommsWire.T_PAYMENT)
+        .put(CommsWire.F_ID, "p1").put("txid", "tx").put(CommsWire.F_TS, 1L).put("amt", 5L)
+
     private val everyType: List<JSONObject> = listOf(
         CommsWire.message("m1", 1L, "hi"),
         CommsWire.receipt(listOf("m0"), CommsWire.STATUS_READ),
         CommsWire.resync(),
         CommsWire.callOffer("c1", 1L, "v=0"),
-        CommsWire.payment("p1", "tx", 1L, 5L, null),
+        oldPayment,
         CommsWire.voicemail("v1", 1L, "AAAA", 1000L),
         CommsWire.mediaHeader("x1", 1L, "image/jpeg", 1, 1, 0, 10, 1, null, null),
         CommsWire.mediaChunk("x1", 0, "AAAA"),

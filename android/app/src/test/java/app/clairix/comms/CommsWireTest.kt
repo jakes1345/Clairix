@@ -104,21 +104,6 @@ class CommsWireTest {
     }
 
     @Test
-    fun paymentRoundTrips() {
-        val got = roundTrip(CommsWire.payment("m-1", "tx-9", 1_700_000_000_000, 25L, "lunch"))
-        assertEquals(CommsWire.T_PAYMENT, CommsWire.type(got))
-        assertEquals("m-1", got.getString(CommsWire.F_ID))
-        assertEquals("tx-9", got.getString(CommsWire.F_TXID))
-        assertEquals(25L, got.getLong(CommsWire.F_AMOUNT))
-        assertEquals(1_700_000_000_000, got.getLong(CommsWire.F_TS))
-        assertEquals("lunch", got.getString(CommsWire.F_NOTE))
-        assertEquals(sender, CommsWire.senderOf(got))
-        // No note: the field is left out rather than sent empty.
-        val bare = roundTrip(CommsWire.payment("m-2", "tx-10", 1L, 1L, "  "))
-        assertTrue(!bare.has(CommsWire.F_NOTE))
-    }
-
-    @Test
     fun voicemailRoundTrips() {
         val audio = java.util.Base64.getEncoder().encodeToString(ByteArray(3_000) { (it % 251).toByte() })
         val got = roundTrip(CommsWire.voicemail("v-1", 42L, audio, 12_345L))
@@ -170,7 +155,7 @@ class CommsWireTest {
             CommsWire.message("i", 1, "b"), CommsWire.receipt(listOf("i"), "read"), CommsWire.resync(),
             CommsWire.callOffer("c", 1, "s"), CommsWire.callRinging("c"), CommsWire.callAnswer("c", "s"), CommsWire.callReoffer("c", "s"),
             CommsWire.callIce("c", listOf(CommsWire.Candidate("0", 0, "x"))), CommsWire.callEnd("c", "r"),
-            CommsWire.payment("i", "t", 1, 1, "n"), CommsWire.voicemail("i", 1, "QQ==", 1),
+            CommsWire.voicemail("i", 1, "QQ==", 1),
             CommsWire.mediaHeader("i", 1, "image/jpeg", 1, 1, 0, 1, 1, "c", "QQ=="), CommsWire.mediaChunk("i", 0, "QQ=="),
             CommsWire.joined("A".repeat(22)),
         )

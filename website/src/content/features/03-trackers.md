@@ -70,6 +70,7 @@ Clairix scans for Bluetooth trackers and unknown devices, follows them through a
 - The ultrasound check runs only while its page is open, never in the background, and only finds tones in the band phone microphones can hear.
 - Most factory tire sensors use 315 or 433 MHz, which a phone cannot receive; only Bluetooth ones are heard.
 - Not hearing an attack tool proves nothing: a renamed tool, a changed address or Bluetooth switched off is invisible, and a Flipper's other radios are silent to a phone. Many people carry one only as a gadget.
+- Finding a tracker that follows you has not yet been measured with real tags carried over real distances, so there is no detection or false-alarm rate to quote.
 - The LoRaWAN sweep has not yet been tried against a real tracker. It listens on one channel at a time and misses most packets, and meters and sensors that use LoRaWAN are everywhere.
 - Flock's plate readers upload over LTE and most have had their Bluetooth turned down since 2025, so hearing nothing next to one is normal. A phone also cannot see the Wi-Fi probe requests the newest detectors key on. The map list is the better guide; the radio is a second opinion.
 

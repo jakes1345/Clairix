@@ -423,9 +423,9 @@ android {
     // edition — where the build is distributed:
     //   play   Google Play. No NFC card emulation and no card vault (the
     //          HostApduService, its manifest entry and AID resource are not in
-    //          this build at all) and no ClairixCoin. Everything else is the same.
+    //          this build at all). Everything else is the same.
     //   full   Sideloaded from clairix.app and GitHub Releases: everything,
-    //          including the card vault with card emulation and ClairixCoin.
+    //          including the card vault with card emulation.
     //   foss   For F-Droid: the full edition without Google Play services or
     //          Firebase. It takes the full edition's code and manifests (src/full,
     //          and src/fullSuite for its suite; see sourceSets below) and leaves out
@@ -457,8 +457,7 @@ android {
     // shared code only through TierShell (src/main), which src/suite and
     // src/comms each implement as `object Tier`, so the comms build is compiled
     // without them (release.yml checks its R8 mapping). The code reads FULL_ACCESS to decide
-    // which screens exist, CARD_VAULT for the vault and card emulation,
-    // CLAIRIX_COIN for the coin balance, payments and their relay requests, and
+    // which screens exist, CARD_VAULT for the vault and card emulation, and
     // LAUNCHER_DISGUISE for discreet mode's neutral launcher entries ("Compass",
     // "Notes"), which Google Play's policy does not allow: the Play edition keeps
     // the Clairix entry and src/play/AndroidManifest.xml removes the other two.
@@ -468,14 +467,12 @@ android {
             dimension = "edition"
             buildConfigField("boolean", "PLAY_SERVICES", "true")
             buildConfigField("boolean", "CARD_VAULT", "false")
-            buildConfigField("boolean", "CLAIRIX_COIN", "false")
             buildConfigField("boolean", "LAUNCHER_DISGUISE", "false")
         }
         create("full") {
             dimension = "edition"
             buildConfigField("boolean", "PLAY_SERVICES", "true")
             buildConfigField("boolean", "CARD_VAULT", "true")
-            buildConfigField("boolean", "CLAIRIX_COIN", "true")
             buildConfigField("boolean", "LAUNCHER_DISGUISE", "true")
         }
         create("foss") {
@@ -484,7 +481,6 @@ android {
             // the screens say positions come from Android's own location service.
             buildConfigField("boolean", "PLAY_SERVICES", "false")
             buildConfigField("boolean", "CARD_VAULT", "true")
-            buildConfigField("boolean", "CLAIRIX_COIN", "true")
             buildConfigField("boolean", "LAUNCHER_DISGUISE", "true")
         }
         create("suite") {
