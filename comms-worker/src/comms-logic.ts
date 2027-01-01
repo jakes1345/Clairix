@@ -505,6 +505,30 @@ export function summariseReports(reports: AbuseReport[]): ReportedNumber[] {
 // enrollment secret, up to a number of new accounts a day for the whole relay,
 // on top of the per-address limit every registration attempt already meets.
 
+/**
+ * What visitors are counted by where the relay limits attempts: an IPv4
+ * address as it is, an IPv6 address by its first 64 bits. One home or phone
+ * is handed all the addresses under those, so counting whole IPv6 addresses
+ * would let it start again with each of them. "unknown" when the relay was
+ * told no address, as over its onion service: those visitors share one count.
+ */
+export function connectionKey(address: string | null | undefined): string {
+  const ip = (address ?? "").trim().toLowerCase().replace(/%.*$/, "");
+  if (ip === "") return "unknown";
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
+  if (mapped?.[1]) return mapped[1];
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail] = ip.split("::");
+  const left = head === "" ? [] : head.split(":");
+  const right = tail === undefined || tail === "" ? [] : tail.split(":");
+  const zeros = tail === undefined ? 0 : Math.max(0, 8 - left.length - right.length);
+  const groups = [...left, ...Array<string>(zeros).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
+/** Open registrations one connection ([connectionKey]) may take in a UTC day, out of the relay's. */
+export const OPEN_REGISTRATION_PER_CONNECTION = 5;
+
 /** Open registrations a day when the operator turns them on without saying how many. */
 export const OPEN_REGISTRATION_DEFAULT_PER_DAY = 50;
 

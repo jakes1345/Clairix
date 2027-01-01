@@ -164,9 +164,12 @@ in `comms-worker/wrangler.toml`), so people with nobody to invite them can join.
 What keeps that from becoming a supply of scam and spam numbers:
 
 - **A daily cap.** At most `OPEN_REGISTRATION_PER_DAY` (50) numbers a UTC day
-  for the whole relay, and each address meets the per-address registration
+  for the whole relay, at most five of them from one internet connection, so
+  one person cannot take the day's numbers and shut everyone else out. Someone
+  with many connections still could. Each address also meets the per-minute
   limit every registration does. Invites and the enrollment secret are outside
-  the cap.
+  both caps. What the relay keeps to count this, and for how long, is in
+  `comms-worker/README.md` under "Open registration".
 - **Two weeks as a new number.** A number made without an invite cannot make
   invites. Otherwise each invite would be one more number outside the cap. It
   is issued at most 200 delivery tokens an hour instead of 1,000. That is

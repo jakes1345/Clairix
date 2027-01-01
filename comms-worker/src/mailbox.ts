@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { verifyEd25519 } from "./auth";
 import { timingSafeEqual, type Env } from "./env";
 import {
+  OPEN_REGISTRATION_PER_CONNECTION,
   DAY_MS,
   DELIVERY_TOKEN_TTL_MS,
   dayFloor,
@@ -423,10 +424,24 @@ interface StagedEnvelope {
   releaseAt: number;
 }
 
-/** How many accounts registered openly on [day] (a UTC day's first millisecond). */
+/**
+ * How many accounts registered openly on [day] (a UTC day's first
+ * millisecond), and how many of them each connection took, under a code that
+ * about one address in 4,096 shares ([connectionCode]): enough to stop one
+ * connection taking them all, too little to say whose it was. Deleted when
+ * the day ends, with the random [salt] the codes were made with. A record
+ * from before the codes has neither.
+ */
 interface OpenRegistrations {
   day: number;
   count: number;
+  salt?: string;
+  taken?: Record<string, number>;
+}
+
+/** The first 12 bits of a salted hash of [connection]: about a million IPv4 addresses share each code. */
+async function connectionCode(salt: string, connection: string): Promise<string> {
+  return (await tokenHash(`${salt}|${connection}`)).slice(0, 3);
 }
 
 /** Reports listed or cleaned up per storage read. */
@@ -1162,24 +1177,58 @@ export class Mailbox extends DurableObject<Env> {
 
   /**
    * Takes one of today's open registrations (UTC days) while fewer than
-   * [perDay] have been taken. What is stored is the day and a count: nothing
-   * about who registered, nor from where.
+   * [perDay] have been taken, and fewer than OPEN_REGISTRATION_PER_CONNECTION
+   * by [connection]: otherwise one person could use up the day's numbers and
+   * keep everyone else out. What is stored is in [OpenRegistrations]: nothing
+   * about who registered, and no address. [code] is for giving it back.
    */
-  async takeOpenRegistration(perDay: number): Promise<{ ok: boolean; retryAfter: number }> {
-    const now = Date.now();
-    const today = dayFloor(now);
-    const held = (await this.ctx.storage.get<OpenRegistrations>("openRegistrations")) ?? null;
-    const count = held !== null && held.day === today ? held.count : 0;
-    if (count >= perDay) return { ok: false, retryAfter: Math.max(1, Math.ceil((today + DAY_MS - now) / 1000)) };
-    await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { day: today, count: count + 1 });
-    return { ok: true, retryAfter: 0 };
+  async takeOpenRegistration(perDay: number, connection: string): Promise<{ ok: boolean; connectionFull: boolean; code: string; retryAfter: number }> {
+    let held: OpenRegistrations;
+    let code: string;
+    for (;;) {
+      // The salt is stored before it is used: two requests that each made up
+      // their own would count one connection under two codes.
+      let { salt } = await this.openRegistrationsToday();
+      if (salt === undefined) {
+        salt = randomToken();
+        const today = await this.openRegistrationsToday();
+        await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { ...today, salt });
+        await this.ctx.storage.setAlarm(today.day + DAY_MS);
+      }
+      code = await connectionCode(salt, connection);
+      // Read again after the hashing, during which another request may have been
+      // let in; from here to the write only storage is waited for, which lets
+      // none in. A salt that changed meanwhile (the day ended) means again.
+      held = await this.openRegistrationsToday();
+      if (held.salt === salt) break;
+    }
+    const retryAfter = Math.max(1, Math.ceil((held.day + DAY_MS - Date.now()) / 1000));
+    if (held.count >= perDay) return { ok: false, connectionFull: false, code, retryAfter };
+    const mine = held.taken?.[code] ?? 0;
+    if (mine >= OPEN_REGISTRATION_PER_CONNECTION) return { ok: false, connectionFull: true, code, retryAfter };
+    await this.ctx.storage.put<OpenRegistrations>("openRegistrations", {
+      ...held, count: held.count + 1, taken: { ...held.taken, [code]: mine + 1 },
+    });
+    return { ok: true, connectionFull: false, code, retryAfter: 0 };
   }
 
-  /** Gives back an open registration taken today for a registration that did not go through. */
-  async releaseOpenRegistration(): Promise<void> {
-    const held = (await this.ctx.storage.get<OpenRegistrations>("openRegistrations")) ?? null;
-    if (held === null || held.day !== dayFloor(Date.now()) || held.count <= 0) return;
-    await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { day: held.day, count: held.count - 1 });
+  /** Gives back an open registration taken today under [code] for a registration that did not go through. */
+  async releaseOpenRegistration(code: string): Promise<void> {
+    const held = await this.openRegistrationsToday();
+    const taken = { ...held.taken };
+    // Not there: it was taken yesterday, under a salt that is gone.
+    if (!taken[code]) return;
+    const mine = taken[code] - 1;
+    if (mine > 0) taken[code] = mine;
+    else delete taken[code];
+    await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { ...held, count: held.count - 1, taken });
+  }
+
+  /** Today's open registrations; none yet when the record is an earlier day's. */
+  private async openRegistrationsToday(): Promise<OpenRegistrations> {
+    const today = dayFloor(Date.now());
+    const held = await this.ctx.storage.get<OpenRegistrations>("openRegistrations");
+    return held?.day === today ? held : { day: today, count: 0 };
   }
 
   // ── Envelopes ───────────────────────────────────────────────────────
@@ -1436,6 +1485,12 @@ export class Mailbox extends DurableObject<Env> {
     if (invite) {
       if (invite.expiresAt <= now) await this.ctx.storage.deleteAll();
       else await this.ctx.storage.setAlarm(invite.expiresAt);
+      return;
+    }
+    const opened = await this.ctx.storage.get<OpenRegistrations>("openRegistrations");
+    if (opened) {
+      if (opened.day < dayFloor(now)) await this.ctx.storage.deleteAll();
+      else await this.ctx.storage.setAlarm(opened.day + DAY_MS);
       return;
     }
     if (await this.ctx.storage.get("tokenShard")) {

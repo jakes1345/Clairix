@@ -301,6 +301,7 @@ const PREKEY_DRAIN_GRACE_MS: u64 = 3 * 24 * 60 * 60 * 1000;
 /// A replaced prekey is deleted this long after it was replaced at the latest:
 /// the relay keeps an envelope no longer than this.
 const PREKEY_KEEP_MS: u64 = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 /// The most prekeys kept; with the times above there are never more than six.
 const MAX_PREKEYS: usize = 8;
 
@@ -719,6 +720,19 @@ impl PrekeyEntry {
     fn new(now: u64) -> Self {
         Self { secret: StaticSecret::random_from_rng(&mut rand::thread_rng()), created_ms: now, superseded_ms: None }
     }
+
+    /// The date for a prekey made at `now` to replace `current`: the start of
+    /// the UTC day. Anyone who may look this device up is shown the date, and
+    /// the exact time would tell them when it was last in use. Always after
+    /// `current`'s, unless that is further in the future than senders accept:
+    /// relays and contacts keep the newest prekey they have seen.
+    fn date_for(now: u64, current: Option<u64>) -> u64 {
+        let day = now - now % DAY_MS;
+        match current {
+            Some(c) if c <= now.saturating_add(PREKEY_FUTURE_SKEW_MS) => day.max(c.saturating_add(1)),
+            _ => day,
+        }
+    }
 }
 
 /// A live session and when it last decrypted something.
@@ -785,7 +799,7 @@ impl Identity {
                 sessions: HashMap::new(),
                 used_prekeys: VecDeque::new(),
                 peers: HashMap::new(),
-                prekeys: vec![PrekeyEntry::new(now_ms())],
+                prekeys: vec![PrekeyEntry::new(PrekeyEntry::date_for(now_ms(), None))],
                 prekey_peers: HashSet::new(),
             }),
         })
@@ -977,7 +991,8 @@ impl Identity {
         if let Some(current) = inner.prekeys.first_mut() {
             current.superseded_ms.get_or_insert(now);
         }
-        inner.prekeys.insert(0, PrekeyEntry::new(now));
+        let date = PrekeyEntry::date_for(now, inner.prekeys.first().map(|p| p.created_ms));
+        inner.prekeys.insert(0, PrekeyEntry::new(date));
         inner.prekeys.truncate(MAX_PREKEYS);
     }
 
@@ -2605,6 +2620,28 @@ mod tests {
             bob.rotate_sealing_prekey();
         }
         assert!(bob.inner.lock().unwrap().prekeys.len() <= MAX_PREKEYS);
+    }
+
+    /// What a lookup shows is the day a prekey was made, never the time.
+    #[test]
+    fn a_prekey_is_dated_to_the_day_and_always_after_the_one_it_replaces() {
+        let created = |id: &Identity| id.public_bundle().sealing_prekey.unwrap().created_ms as u64;
+        let bob = Identity::create();
+        assert_eq!(created(&bob) % DAY_MS, 0);
+        // An app from before this dated its prekey to the millisecond.
+        bob.inner.lock().unwrap().prekeys[0].created_ms = now_ms() - 8 * DAY_MS - 12_345;
+        bob.rotate_sealing_prekey();
+        assert_eq!(created(&bob) % DAY_MS, 0);
+        // Twice in one day: still newer, or relays and contacts would keep the old one.
+        let first = created(&bob);
+        bob.rotate_sealing_prekey();
+        assert_eq!(created(&bob), first + 1);
+        // One from a clock far ahead is not followed into the future.
+        bob.inner.lock().unwrap().prekeys[0].created_ms = now_ms() + 30 * DAY_MS;
+        assert!(bob.sealing_prekey_due());
+        bob.rotate_sealing_prekey();
+        assert!(!bob.sealing_prekey_due());
+        assert_eq!(created(&bob) % DAY_MS, 0);
     }
 
     /// The claim convinces the recipient and no one else: everything Bob can

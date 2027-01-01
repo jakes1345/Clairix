@@ -140,7 +140,7 @@
     "f-droid.org": "The foss edition's update notice: its F-Droid page, opened in the browser or F-Droid when tapped.",
     "myaccount.google.com": "Account checklist: opened in the browser when the user taps it.",
     "play.google.com": "The update notice's store link, opened when tapped.",
-    "relay.clairix.app": "Example text in the relay address field; never fetched unless the user enters it.",
+    "relay.clairix.app": "In the app, example text in the relay address field, fetched only if the user enters it. It is also the project relay's second name: when that relay lists it as another of its addresses, a phone registered there uses it if the first one stops answering (the Clairix relay's row covers it).",
     "smartthingsfind.samsung.com": "Account checklist: opened in the browser when the user taps it.",
     "support.google.com": "Account checklist: opened in the browser when the user taps it.",
     "wa.me": "A hotline's WhatsApp chat, opened in WhatsApp when tapped.",
