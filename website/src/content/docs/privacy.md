@@ -122,7 +122,7 @@ In the Google Play edition you can buy Supporter through Google Play. Google han
 
 ## 4. Service providers
 
-The Clairix relay and call-relay servers run on Cloudflare, which processes this data on our behalf. Like any web host, Cloudflare's network handles your IP address when your phone connects. We use connection addresses only to limit abuse of account registration, Supporter code redemption and operator requests, and we do not keep them in our records.
+The Clairix relay and call-relay servers run on Cloudflare, which processes this data on our behalf. Like any web host, Cloudflare's network handles your IP address when your phone connects. We use connection addresses only to limit abuse of account registration, Supporter code redemption and operator requests, and we do not keep them in our records. So that one person cannot take all the numbers given without an invite in a day, the relay keeps a short code made from the address of each connection that got one. About one address in 4,096 shares each code, so it does not say whose it was, and it is deleted when the UTC day ends.
 
 HERE Technologies and TomTom supply the traffic incidents described in section 2.6. The relay asks them, with its own keys, for the incidents in the map tiles around a route; they receive those tiles and the relay's address, never your address, your number or anything else about you.
 
