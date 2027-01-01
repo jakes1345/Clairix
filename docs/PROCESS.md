@@ -175,11 +175,11 @@ draft go on naming the newest version.
 Each of these is a check on a real phone or a change the release needs; none
 of them is a feature.
 
-- [ ] **Maps on a real phone.** Install Beta 10 and download a state's
-      offline map. Check that the Map tab, a place's map and Drive all draw
-      with the phone offline, that markers and routes can be tapped, and that
-      the camera follows while driving. MapLibre replaced osmdroid in Beta 10
-      and has passed every test, but nobody has looked at it on a phone yet.
+- [x] **Maps on a real phone.** With Beta 10 and a state's offline map: the
+      Map tab, a place's map and Drive all draw with the phone offline,
+      markers and routes can be tapped, and the camera follows while driving.
+      MapLibre replaced osmdroid in Beta 10. The maintainer tried it on a
+      phone and it passed (31 December 2026).
 - [x] **Screenshots recorded again** (Actions → Android APK → Run workflow,
       record screenshots), and `relays/relays.json` says our relay takes new
       people without an invite. Only the Comms screenshots changed.
@@ -188,14 +188,17 @@ of them is a feature.
       my number. When the RC is out, take the Beta 10 sentence off `join` in
       `relays/relays.json` (and bump `issued`), and change the steps in
       `website/src/content/docs/connect.md`.
-- [ ] **Privacy policy and terms dated again.** Beta 10's relay keeps, for a
+- [x] **Privacy policy and terms dated again.** Beta 10's relay keeps, for a
       number made without an invite, the day its first two weeks end. The
       pages say so, and since 5 December 2026 their "Effective" date says so
-      too. Left: the signed copy of the legal-process page, published with
-      `KEYS.md` as the `keys` release by running keys.yml by hand from main.
-      There is no `keys` release yet, so this is its first run, not a second.
-- [ ] **The relay deployed from main** with Beta 10's code: open
+      too. The signed copy of the legal-process page is published with
+      `KEYS.md` as the `keys` release: keys.yml was run by hand from main, for
+      the first time, on 31 December 2026 (f7eb29b), and both signatures
+      verify with `android/asset-signing.pub`.
+- [x] **The relay deployed from main** with Beta 10's code: open
       registration, the two-week limits and the per-domain federation limit.
+      Cloudflare builds it from every commit on main; on 31 December 2026 the
+      build of f7eb29b was the active version, with all of the traffic.
 - [x] **Release notes for an RC.** release.yml called every pre-release "a
       beta"; a `-rc.N` tag's notes now say it is a release candidate, that
       only fixes go in, and that 3.0.0 is built from the same code after a

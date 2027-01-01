@@ -37,7 +37,7 @@ IzzyOnDroid and fastlane read:
   fails a pull request that records one of those screens again without it.
 
 **With every release:** add `changelogs/<versionCode>.txt` for the new
-`versionCode` in `android/app/build.gradle.kts` (30 is 3.0.0 Beta 10), and copy
+`versionCode` in `android/app/build.gradle.kts` (31 is 3.0.0 Release Candidate 1), and copy
 the screenshots again when the Paparazzi images are re-recorded. A channel shows
 no "what's new" for a version without its changelog file.
 
