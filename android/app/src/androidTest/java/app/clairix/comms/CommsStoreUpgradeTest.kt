@@ -109,6 +109,39 @@ class CommsStoreUpgradeTest {
     }
 
     @Test
+    fun aVersion13DatabaseForgetsTheCoinTransfersAndKeepsEverythingElse() {
+        val line = ChatMessage("pay-1", ana.number, Direction.OUT, "5 AC sent", 1_700_000_000_000L, STATUS_PAYMENT, read = true)
+        val old = CommsStore(context, name)
+        try {
+            assertTrue("a new phone has no transfers table", "transactions" !in tables(old))
+            old.upsertContact(ana)
+            old.insertMessage(line)
+            val db = old.writableDatabase
+            db.execSQL(
+                "CREATE TABLE transactions (id TEXT PRIMARY KEY, peer TEXT NOT NULL, direction TEXT NOT NULL, " +
+                    "amount INTEGER NOT NULL, ts INTEGER NOT NULL, note TEXT NOT NULL, txid TEXT NOT NULL)"
+            )
+            db.execSQL("CREATE INDEX transactions_peer_ts ON transactions (peer, ts)")
+            db.execSQL("INSERT INTO transactions VALUES ('pay-1', '482913605', 'OUT', 5, 1, 'lunch', 'tx-1')")
+            db.version = 13
+        } finally {
+            old.close()
+        }
+
+        val store = CommsStore(context, name)
+        try {
+            assertTrue("transactions" !in tables(store))
+            assertEquals(ana, store.contact(ana.number))
+            // The line the conversation already showed stays readable.
+            assertEquals(listOf(line.body), store.messages(ana.number).map { it.body })
+            assertTrue(store.renumberContact(ana.number, "555000111", null, ana.ed25519, 3_000L))
+            store.deleteContact("555000111")
+        } finally {
+            store.close()
+        }
+    }
+
+    @Test
     fun aVersion10DatabaseGainsPassesThatFollowAContactAndGoWithThem() {
         val old = CommsStore(context, name)
         try {

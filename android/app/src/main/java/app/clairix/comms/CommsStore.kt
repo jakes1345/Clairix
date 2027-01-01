@@ -161,7 +161,6 @@ class CommsStore(
             )"""
         )
         createVersion2(db)
-        createVersion3(db)
         createVersion4(db)
         createVersion5(db)
         createVersion6(db)
@@ -178,7 +177,6 @@ class CommsStore(
         // Version 1 was the first schema for the end-to-end module. The Twilio-era
         // database (comms.db) is deleted by CommsRepository.init on first run.
         if (oldVersion < 2) createVersion2(db)
-        if (oldVersion < 3) createVersion3(db)
         if (oldVersion < 4) createVersion4(db)
         if (oldVersion < 5) createVersion5(db)
         if (oldVersion < 6) createVersion6(db)
@@ -189,7 +187,11 @@ class CommsStore(
         if (oldVersion < 11) createVersion11(db)
         if (oldVersion < 12) createVersion12(db)
         if (oldVersion < 13) createVersion13(db)
+        if (oldVersion < 14) dropCoinTransfers(db)
     }
+
+    /** ClairixCoin was removed in 3.0.0: the transfers an older version recorded (who, how much, the note) go. */
+    private fun dropCoinTransfers(db: SQLiteDatabase) = db.execSQL("DROP TABLE IF EXISTS transactions")
 
     /**
      * The group outbox ([GroupOutbox]): one row per member a group payload is
@@ -427,22 +429,6 @@ class CommsStore(
         db.execSQL("CREATE INDEX IF NOT EXISTS seen_envelopes_ts ON seen_envelopes (ts)")
     }
 
-    /** ClairixCoin: the transfers this phone made and received, one row each. */
-    private fun createVersion3(db: SQLiteDatabase) {
-        db.execSQL(
-            """CREATE TABLE IF NOT EXISTS transactions (
-                id TEXT PRIMARY KEY,
-                peer TEXT NOT NULL,
-                direction TEXT NOT NULL,
-                amount INTEGER NOT NULL,
-                ts INTEGER NOT NULL,
-                note TEXT NOT NULL,
-                txid TEXT NOT NULL
-            )"""
-        )
-        db.execSQL("CREATE INDEX IF NOT EXISTS transactions_peer_ts ON transactions (peer, ts)")
-    }
-
     // ── Contacts ─────────────────────────────────────────────────────────
 
     /**
@@ -634,7 +620,6 @@ class CommsStore(
             db.delete("receipts", "peer = ?", arrayOf(number))
             for (id in media) db.delete("media_chunks", "id = ?", arrayOf(id))
             db.delete("messages", "peer = ?", arrayOf(number))
-            db.delete("transactions", "peer = ?", arrayOf(number))
             db.delete("quarantine", "peer = ?", arrayOf(number))
             db.delete("prekeys", "number = ?", arrayOf(number))
             db.delete("move_notices", "peer = ?", arrayOf(number))
@@ -653,7 +638,7 @@ class CommsStore(
     /**
      * The contact numbered [old] moved to [new] on [relay] (null for this
      * phone's own relay). Everything kept under their number follows them: the
-     * conversation, receipts owed, coin transfers, held payloads, their sealing
+     * conversation, receipts owed, held payloads, their sealing
      * prekey, the conversation's timer, a move notice still owed to them, and
      * their places in groups (matched by [ed25519], so someone else with the
      * same number in a group is left alone). [ts] is when they moved. Returns
@@ -671,7 +656,7 @@ class CommsStore(
                 val taken = db.rawQuery("SELECT 1 FROM contacts WHERE number = ?", arrayOf(new)).use { it.moveToFirst() }
                 if (taken) return false
                 if (db.update("contacts", values, "number = ?", arrayOf(old)) == 0) return false
-                for ((table, column) in listOf("messages" to "peer", "receipts" to "peer", "transactions" to "peer", "quarantine" to "peer", "prekeys" to "number", "timers" to "peer", "move_notices" to "peer", "passes" to "number", "pass_notices" to "peer")) {
+                for ((table, column) in listOf("messages" to "peer", "receipts" to "peer", "quarantine" to "peer", "prekeys" to "number", "timers" to "peer", "move_notices" to "peer", "passes" to "number", "pass_notices" to "peer")) {
                     db.execSQL("UPDATE OR IGNORE $table SET $column = ? WHERE $column = ?", arrayOf(new, old))
                     db.delete(table, "$column = ?", arrayOf(old))
                 }
@@ -894,18 +879,13 @@ class CommsStore(
             out
         }
 
-    /** Whether the inbound message [id] has been read; null when there is no such message. */
-    /** Replaces the text of message [id]. */
-    fun setMessageBody(id: String, body: String) {
-        writableDatabase.update("messages", ContentValues().apply { put("body_enc", KeystoreBox.encryptString(body)) }, "id = ?", arrayOf(id))
-    }
-
     /** Whether message [id] is here, but not as one received from [peer] in their conversation. */
     fun belongsElsewhere(id: String, peer: String): Boolean =
         readableDatabase.rawQuery("SELECT peer, direction FROM messages WHERE id = ?", arrayOf(id)).use { c ->
             c.moveToFirst() && (c.getString(0) != peer || c.getString(1) != Direction.IN.name)
         }
 
+    /** Whether the inbound message [id] has been read; null when there is no such message. */
     fun isRead(id: String): Boolean? =
         readableDatabase.rawQuery("SELECT read FROM messages WHERE id = ?", arrayOf(id)).use { c ->
             if (c.moveToFirst()) c.getInt(0) != 0 else null
@@ -1554,58 +1534,6 @@ class CommsStore(
             out
         }
 
-    // ── ClairixCoin ────────────────────────────────────────────────────────
-
-    /** Records a transfer; a second copy of the same id (a re-sent payment notice) is ignored. */
-    fun insertTransaction(tx: CoinTx) {
-        val values = ContentValues().apply {
-            put("id", tx.id)
-            put("peer", tx.peer)
-            put("direction", tx.direction.name)
-            put("amount", tx.amount)
-            put("ts", tx.ts)
-            put("note", tx.note)
-            put("txid", tx.txid)
-        }
-        writableDatabase.insertWithOnConflict("transactions", null, values, SQLiteDatabase.CONFLICT_IGNORE)
-    }
-
-    fun hasTransaction(id: String): Boolean =
-        readableDatabase.rawQuery("SELECT 1 FROM transactions WHERE id = ?", arrayOf(id)).use { it.moveToFirst() }
-
-    /** Whether a payment received under the relay's [txid] is already recorded for a notice other than [exceptId]. */
-    fun countsTxid(txid: String, exceptId: String): Boolean =
-        readableDatabase.rawQuery(
-            "SELECT 1 FROM transactions WHERE txid = ? AND direction = ? AND id <> ?",
-            arrayOf(txid, Direction.IN.name, exceptId)
-        ).use { it.moveToFirst() }
-
-    /** Transfers with [peer], newest first. */
-    fun transactions(peer: String, limit: Int = 50): List<CoinTx> =
-        readableDatabase.query("transactions", null, "peer = ?", arrayOf(peer), null, null, "ts DESC", limit.toString()).use { c ->
-            val out = ArrayList<CoinTx>()
-            while (c.moveToNext()) out += readTransaction(c)
-            out
-        }
-
-    /** Every transfer, newest first. */
-    fun allTransactions(limit: Int = 100): List<CoinTx> =
-        readableDatabase.query("transactions", null, null, null, null, null, "ts DESC", limit.toString()).use { c ->
-            val out = ArrayList<CoinTx>()
-            while (c.moveToNext()) out += readTransaction(c)
-            out
-        }
-
-    private fun readTransaction(c: Cursor) = CoinTx(
-        id = c.getString(c.getColumnIndexOrThrow("id")),
-        peer = c.getString(c.getColumnIndexOrThrow("peer")),
-        direction = runCatching { Direction.valueOf(c.getString(c.getColumnIndexOrThrow("direction"))) }.getOrDefault(Direction.IN),
-        amount = c.getLong(c.getColumnIndexOrThrow("amount")),
-        ts = c.getLong(c.getColumnIndexOrThrow("ts")),
-        note = c.getString(c.getColumnIndexOrThrow("note")),
-        txid = c.getString(c.getColumnIndexOrThrow("txid"))
-    )
-
     // ── Envelope bookkeeping ─────────────────────────────────────────────
 
     fun isEnvelopeSeen(key: String): Boolean =
@@ -1808,7 +1736,6 @@ class CommsStore(
             db.delete("seen_envelopes", null, null)
             db.delete("pending_inbound", null, null)
             db.delete("receipts", null, null)
-            db.delete("transactions", null, null)
             db.delete("media_chunks", null, null)
             db.delete("groups", null, null)
             db.delete("group_members", null, null)
@@ -1880,7 +1807,7 @@ class CommsStore(
             "OR (gm.ed25519 IS NOT NULL AND gm.ed25519 != '' AND gm.ed25519 = b.ed25519)))"
 
     private companion object {
-        const val DB_VERSION = 13
+        const val DB_VERSION = 14
         const val BUSY_TIMEOUT_MS = 10_000
         /** SQL for a row of the contacts table that is a contact: neither blocked nor a message request. */
         const val ACTIVE = "blocked = 0 AND request = 0"

@@ -524,7 +524,7 @@ jobs:
             echo "- **Fix:** a photo send no longer fails when the screen turns off and straight back on."
             echo "- **Relay operators:** run this release's relay. It can give new numbers without an"
             echo "  invite (\`OPEN_REGISTRATION\`, up to \`OPEN_REGISTRATION_PER_DAY\` a day); a number"
-            echo "  made that way cannot invite anyone, starts with no ClairixCoin and has fewer"
+            echo "  made that way cannot invite anyone and has fewer"
             echo "  delivery tokens for its first two weeks. The \`wrangler.toml\` in the repository"
             echo "  turns it on at 50 a day: set \`OPEN_REGISTRATION\` to anything else to stay"
             echo "  invite-only. Federation lookups are also limited per registrable domain, so many"
@@ -810,7 +810,7 @@ jobs:
             echo "- **Two editions.** Clairix is built as the Full edition (this download) and a"
             echo "  Google Play edition, which is in preparation; https://clairix.app/download says"
             echo "  whether it is out. They are the same app, except that the Play edition leaves"
-            echo "  out the Card Vault with card emulation and ClairixCoin."
+            echo "  out the Card Vault with card emulation."
             echo "- **Fixes** across the app, including the colour theme when an incoming call"
             echo "  starts Clairix and clearer wording on the certificate-pinning check."
             echo
@@ -818,7 +818,7 @@ jobs:
             echo
             echo "| File | What it is |"
             echo "|---|---|"
-            echo "| \`clairix-${TAG}.apk\` | **The Full edition.** The whole app, including the Card Vault and ClairixCoin. Most people want this one. |"
+            echo "| \`clairix-${TAG}.apk\` | **The Full edition.** The whole app, including the Card Vault. Most people want this one. |"
             echo "| \`clairix-comms-${TAG}.apk\` | **Clairix Comms.** Only the encrypted messages, calls, groups and SOS: the scanner and tools are not reachable and none of their permissions are requested, and the Drive radio scanner, NFC reader, card vault and card emulation are not in the file at all. For people you want to be able to reach but not hand the full toolkit. Installing the Full edition over it later keeps the number, contacts and messages. |"
             echo "| \`clairix-foss-${TAG}.apk\` | **The foss edition.** The Full edition built without Google Play services or Firebase: positions come from Android's own location service. It is the build F-Droid is to publish, here so F-Droid can check that its build from the source matches, and it is signed with the same key as the Full edition, so either installs over the other. Clairix is not on F-Droid yet, and this edition's update notice points there; most people want \`clairix-${TAG}.apk\`. |"
             echo "| \`clairix-play-${TAG}.aab\` | The bundle for the Play Console, signed with the same key as the APKs. Phones can't install this file directly. |"

@@ -38,7 +38,7 @@ So that messages and calls arrive while Clairix is closed, let it run in the bac
 
 ## If it does not work {#problems}
 
-- **The relay has given out its new numbers for today.** Ours gives up to 50 a day without an invite, and the count starts again at midnight UTC. Try again tomorrow, or ask someone already on Clairix for an invite.
+- **The relay has given out its new numbers for today.** Ours gives up to 50 a day without an invite, at most five of them to one internet connection, and the count starts again at midnight UTC. Try again tomorrow, or ask someone already on Clairix for an invite.
 - **"Enrollment code rejected".** Something was typed in the enrollment secret. Clear it and tap **Register** again.
 - **"No listed Clairix number" when you add someone.** Check the digits with them. If they are right, that person is on another relay or turned **Listed number** off; scan their code instead.
 - **Invite says no.** A number you got without an invite can make invites once it is two weeks old. Until then, send your friend this page.

@@ -12,7 +12,6 @@ import android.net.ConnectivityManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import app.clairix.BuildConfig
 import app.clairix.EventKind
 import app.clairix.MainActivity
 import app.clairix.Registry
@@ -77,7 +76,7 @@ import kotlin.math.ln
  *   {"v":1,"t":"receipt","ids":[...],"status":"delivered"|"read","from":number}
  *   {"v":1,"t":"resync","from":number}   — sent when a message could not be read;
  *                                         it starts a fresh session by itself.
- *   {"v":1,"t":"payment","id":uuid,"txid":relay id,"ts":ms,"amt":coins,"note":text,...}
+ *   {"v":1,"t":"payment","id":uuid,...}   — from an app before 3.0.0, which had ClairixCoin; receipted, not shown
  *   {"v":1,"t":"voicemail","id":uuid,"ts":ms,"audio":base64 AMR-NB,"dur":ms,...}
  *   {"v":1,"t":"media","id":uuid,"ts":ms,"mime":..,"w":..,"h":..,"dur":ms,"size":bytes,"n":chunks,"cap":..,"thumb":b64,...}
  *   {"v":1,"t":"mchunk","id":media uuid,"i":index,"data":base64,...}   — one of "n" pieces of the file
@@ -124,7 +123,6 @@ object CommsRepository {
      * The cap keeps the padded payload inside the relay's largest envelope.
      */
     private const val MAX_VOICEMAIL_B64 = 60_000
-    private const val MAX_COIN_NOTE = 140
     private const val MAX_CAPTION = 500
     /** Chunks of a file whose rest never came are forgotten after this long. */
     private const val CHUNK_TTL_MS = 7L * 24 * 3600_000L
@@ -595,7 +593,6 @@ object CommsRepository {
                 displayName = config.displayName,
                 listed = config.listed,
                 online = config.online,
-                coin = config.relayCoin,
                 pushRegistered = config.pushEndpoint != null
             )
         }
@@ -855,7 +852,7 @@ object CommsRepository {
      * each has, what they send to the old number waits on the old relay, and
      * is collected from there whenever it answers, for
      * [PREVIOUS_RELAY_KEEP_MS]. Moving back to the relay this phone just left
-     * takes up its old number there again. ClairixCoin stays on the old relay.
+     * takes up its old number there again.
      * Returns the new number.
      */
     suspend fun moveTo(relayUrl: String, secret: String, invite: PairingCode? = null): Result<String> =
@@ -1231,7 +1228,7 @@ object CommsRepository {
             openStore = if (Vault.sealed.value) null else CommsStore(appContext)
             CommsLog.clear()
             publishConfig()
-            _state.update { it.copy(connected = false, lastSync = 0L, relayOneTimeKeys = -1, balance = -1L) }
+            _state.update { it.copy(connected = false, lastSync = 0L, relayOneTimeKeys = -1) }
             setBusy(false)
             bump()
         }
@@ -1346,11 +1343,10 @@ object CommsRepository {
         }
     }
 
-    /** Keeps the other addresses the relay said it answers at, onion included, and whether it offers ClairixCoin. */
+    /** Keeps the other addresses the relay said it answers at, onion included. */
     private fun keepAddresses(info: RelayClient.Info) {
         if (info.alternates != config.relayAlternates) config.setRelayAlternates(info.alternates)
         if (info.onion != config.relayOnion) config.setRelayOnion(info.onion)
-        keepCoinOffer(info.coin)
     }
 
     /**
@@ -1451,8 +1447,6 @@ object CommsRepository {
     /** Blocked contacts kept with their conversation, by number. */
     fun blockedKept(): Map<String, Contact> = unlockedOr(emptyMap()) { store.blockedContacts().associateBy { it.number } }
     fun messages(peer: String): List<ChatMessage> = unlockedOr(emptyList()) { store.messages(peer) }
-    fun transactions(peer: String): List<CoinTx> = unlockedOr(emptyList()) { store.transactions(peer) }
-    fun allTransactions(): List<CoinTx> = unlockedOr(emptyList()) { store.allTransactions() }
 
     /** This identity's pairing payload, for the QR code others scan. */
     fun pairingCode(): PairingCode? {
@@ -2587,122 +2581,6 @@ object CommsRepository {
             wakeExpiry()
         }.onFailure { CommsLog.add("Voicemail to ${formatClairixNumber(contact.number)} not sent: ${it.message}") }
     }
-
-    // ── ClairixCoin ─────────────────────────────────────────────────────────
-    //
-    // Full edition only. The Play edition is built with CLAIRIX_COIN off: it
-    // never asks the relay for a balance, never pays, and does not record
-    // payment notices sent to it. In the Full edition the balance and the Pay
-    // button show only while the relay says at GET / that its operator turned
-    // the coin on (CoinRules.shown).
-
-    /**
-     * Keeps what the relay said about ClairixCoin ([offered]), so the balance
-     * and the Pay button show or go to match; a balance shown before the relay
-     * turned the coin off is forgotten.
-     */
-    private fun keepCoinOffer(offered: Boolean) {
-        config.setRelayCoin(offered)
-        _state.update { it.copy(coin = offered, balance = if (offered) it.balance else -1L) }
-    }
-
-    /** This identity's coins on the relay, or -1 when the relay could not say, does not offer the coin, or the edition has none. */
-    suspend fun getBalance(): Long = withContext(Dispatchers.IO) {
-        if (!CoinRules.shown(BuildConfig.CLAIRIX_COIN, config.isRegistered, config.relayCoin)) return@withContext -1L
-        runCatching { relay.balance().balance }
-            .onFailure {
-                // The relay's operator turned the coin off since the relay last said otherwise.
-                if ((it as? RelayException)?.code == 404) keepCoinOffer(false)
-                CommsLog.add("Could not read the coin balance: ${it.message}")
-            }
-            .getOrDefault(-1L)
-    }
-
-    /** Asks the relay for the balance and publishes it; leaves the last known one when the relay is unreachable. */
-    suspend fun refreshBalance() {
-        val b = getBalance()
-        if (b >= 0) _state.update { it.copy(balance = b) }
-    }
-
-    /**
-     * Pays [contact] [amount] ClairixCoin. The relay moves the coins (it holds
-     * both balances) on this identity's signed request, which names the
-     * fingerprint of the contact's pinned key, so the coins go to the key this
-     * phone knows and to nobody given the number since; the recipient then
-     * hears about it, with the note, through an encrypted envelope the relay
-     * cannot read. Returns the balance left afterwards.
-     */
-    suspend fun sendPayment(contact: Contact, amount: Long, note: String?): Result<Long> = withContext(Dispatchers.IO) {
-        runCatching {
-            if (!BuildConfig.CLAIRIX_COIN) throw UnsupportedOperationException("ClairixCoin is not part of this edition")
-            if (!config.isRegistered) throw RelayException("Not registered with a relay")
-            if (!config.relayCoin) throw IllegalStateException("Your relay does not offer ClairixCoin")
-            if (amount <= 0L) throw IllegalArgumentException("The amount must be at least 1 $COIN_SYMBOL")
-            if (contact.number == config.number) throw IllegalArgumentException("That is your own Clairix number")
-            // Coins live in the relay's mailboxes; each relay is its own coin
-            // community, and the same number on this relay is someone else.
-            if (contact.relay != null) throw IllegalArgumentException("${contactLabel(contact)} is on ${relayLabel(contact.relay)}; ClairixCoin moves only between people on the same relay")
-            val text = note?.trim()?.take(MAX_COIN_NOTE)?.takeIf { it.isNotEmpty() }
-            val result = relay.pay(contact.number, fingerprint(contact.ed25519), amount)
-            val id = UUID.randomUUID().toString()
-            val ts = System.currentTimeMillis()
-            // The coins have moved: recorded before anything else can fail.
-            lock.withLock {
-                store.insertTransaction(CoinTx(id, contact.number, Direction.OUT, amount, ts, text ?: "", result.txid))
-                store.insertMessage(ChatMessage(id, contact.number, Direction.OUT, paymentLine(amount, text, sent = true), ts, STATUS_PAYMENT, read = true))
-            }
-            _state.update { it.copy(balance = result.balance) }
-            bump()
-            CommsLog.add("Paid $amount $COIN_SYMBOL to ${formatClairixNumber(contact.number)}")
-            // The notice is what carries the note; only the amount reached the relay.
-            // It names the id the payee's record keeps the credit under, which only this notice tells them.
-            when (val d = deliver(contact, CommsWire.payment(id, result.credit, ts, amount, text))) {
-                Deliver.Sent -> Unit
-                is Deliver.Failed -> CommsLog.add("Payment notice to ${formatClairixNumber(contact.number)} failed: ${d.reason}; the coins have been transferred")
-                is Deliver.TooLarge -> CommsLog.add("Payment notice to ${formatClairixNumber(contact.number)} failed: ${d.reason}; the coins have been transferred")
-                is Deliver.Offline -> CommsLog.add("Payment notice to ${formatClairixNumber(contact.number)} not sent: ${d.reason}; the coins have been transferred")
-            }
-            result.balance
-        }.onFailure { CommsLog.add("Payment to ${formatClairixNumber(contact.number)} failed: ${it.message}") }
-    }
-
-    /** The line a payment shows as in the conversation. */
-    private fun paymentClaimLine(amount: Long, note: String?): String =
-        "$amount $COIN_SYMBOL payment, not yet confirmed by the relay" + (if (!note.isNullOrBlank()) " · $note" else "")
-
-    /**
-     * Checks a payment notice against the relay's record of this account: a
-     * credit under [txid] for [amount] (see [CoinRules.confirms]). The relay
-     * does not record who paid; [from] is the contact whose end-to-end
-     * encrypted notice this is. Found, it is recorded and shown as received;
-     * not found, or already counted for another notice, the conversation says so.
-     */
-    private suspend fun confirmPayment(from: String, id: String, txid: String, amount: Long, ts: Long, note: String) {
-        val history = runCatching { relay.coinHistory() }.getOrElse {
-            if ((it as? RelayException)?.code == 404) keepCoinOffer(false)
-            CommsLog.add("Could not check a payment notice from ${formatClairixNumber(from)} with the relay: ${it.message}")
-            return
-        }
-        lock.withLock {
-            val counted = store.countsTxid(txid, id)
-            if (CoinRules.confirms(history, txid, amount, counted)) {
-                if (!store.hasTransaction(id)) store.insertTransaction(CoinTx(id, from, Direction.IN, amount, ts, note, txid))
-                store.setMessageBody(id, paymentLine(amount, note, sent = false))
-                CommsLog.add("Received $amount $COIN_SYMBOL from ${formatClairixNumber(from)}")
-            } else if (counted) {
-                store.setMessageBody(id, "Says they sent $amount $COIN_SYMBOL, but that payment is already counted for another message")
-                CommsLog.add("A payment notice from ${formatClairixNumber(from)} for $amount $COIN_SYMBOL names a payment already counted for another notice; not counted")
-            } else {
-                store.setMessageBody(id, "Says they sent $amount $COIN_SYMBOL, but the relay has no such payment")
-                CommsLog.add("A payment notice from ${formatClairixNumber(from)} for $amount $COIN_SYMBOL is not in the relay's record; not counted")
-            }
-            bump()
-        }
-        refreshBalance()
-    }
-
-    private fun paymentLine(amount: Long, note: String?, sent: Boolean): String =
-        "$amount $COIN_SYMBOL ${if (sent) "sent" else "received"}" + (if (!note.isNullOrBlank()) " · $note" else "")
 
     // ── Organisation groups ───────────────────────────────────────────────
     //
@@ -4674,38 +4552,12 @@ object CommsRepository {
             // A request's calls never reach the call screen (admitRequestLocked notes them as missed).
             CommsWire.T_CALL -> if (!contact.request) CallManager.onSignal(contact, json, envelopeTs)
             CommsWire.T_PAYMENT -> {
-                // The coins were moved by the relay when the payer paid; this is
-                // the payer telling us, with the note only we can read.
+                // An app from before 3.0.0 paid in ClairixCoin, which has since
+                // been removed. Receipt the notice so the payer's phone stops
+                // re-sending it, and record nothing.
                 val id = CommsWire.messageId(json) ?: return
-                val txid = json.optString(CommsWire.F_TXID).takeIf { it.isNotBlank() } ?: return
-                val amount = json.optLong(CommsWire.F_AMOUNT, 0L).takeIf { it > 0 } ?: return
-                if (!BuildConfig.CLAIRIX_COIN) {
-                    // This edition has no ClairixCoin. Receipt the notice so the
-                    // payer's phone stops re-sending it, and record nothing.
-                    receipt(listOf(id), CommsWire.STATUS_DELIVERED)
-                    CommsLog.add("A ClairixCoin payment notice from ${formatClairixNumber(contact.number)} was not shown: this edition has no ClairixCoin")
-                    return
-                }
-                // An id already used in another conversation, or for this phone's
-                // own message: dropped, and never receipted, so nobody can learn
-                // what this phone has read elsewhere by reusing an id.
-                if (store.belongsElsewhere(id, contact.number)) return
-                val alreadyRead = store.isRead(id)
-                if (alreadyRead != null || store.hasTransaction(id)) {
-                    // A re-sent notice: receipt it again, count nothing twice.
-                    receipt(listOf(id), if (alreadyRead == true) CommsWire.STATUS_READ else CommsWire.STATUS_DELIVERED)
-                    return
-                }
-                val ts = claimedTs(envelopeTs, json.optLong(CommsWire.F_TS, envelopeTs))
-                val note = json.optString(CommsWire.F_NOTE, "").take(MAX_COIN_NOTE)
-                val onScreen = openPeer == contact.number && !AppLock.locked.value
-                // The notice is only the payer's word: anyone can send one. It is
-                // shown as unconfirmed, and becomes a payment received only once
-                // the relay, which moved the coins, shows it in this account's history.
-                store.insertMessage(ChatMessage(id, contact.number, Direction.IN, paymentClaimLine(amount, note), ts, STATUS_PAYMENT, read = onScreen))
-                receipt(listOf(id), if (onScreen) CommsWire.STATUS_READ else CommsWire.STATUS_DELIVERED)
-                if (!onScreen) notifyArrival()
-                scope.launch { confirmPayment(contact.number, id, txid, amount, ts, note) }
+                receipt(listOf(id), CommsWire.STATUS_DELIVERED)
+                CommsLog.add("A ClairixCoin payment notice from ${formatClairixNumber(contact.number)} was not shown: Clairix no longer has ClairixCoin")
             }
             CommsWire.T_VOICEMAIL -> {
                 val id = CommsWire.messageId(json) ?: return
@@ -5026,7 +4878,6 @@ object CommsRepository {
             flushOutbox()
             flushReceipts()
             replenishKeys()
-            refreshBalance()
             _state.update { it.copy(busy = false, error = null, lastSync = System.currentTimeMillis()) }
             bump()
             Result.success(Unit)

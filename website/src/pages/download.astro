@@ -28,11 +28,6 @@ const compare: { row: string; play: string; full: string }[] = [
     full: 'Yes. Record the exchange with one of your own contactless cards and have the phone present it. Cards are encrypted with a key held in the phone’s secure hardware and never leave the device.',
   },
   {
-    row: 'ClairixCoin',
-    play: 'No',
-    full: 'Yes, unless the operator of the relay switches it off. A non-monetary token that members of the same relay can pass to one another. The relay keeps each balance and the amount and hour of each transfer for 30 days, never who paid whom; the note attached to a transfer is end-to-end encrypted. It cannot be bought or cashed out.',
-  },
-  {
     row: 'Home-screen icon that shows as Compass or Notes',
     play: 'No. Google Play does not allow an app to disguise its icon',
     full: 'Yes, in Discreet mode',
@@ -162,7 +157,7 @@ const requirements: { icon: IconName; title: string; body: string }[] = [
           <h2 id="full-title-card" class="display edition-title">Clairix Full</h2>
         </div>
         <p class="muted">
-          The same app with a few things the Play edition will not have, such as Card Vault and ClairixCoin. It is distributed
+          The same app with a few things the Play edition will not have, such as Card Vault. It is distributed
           directly from this page as an APK that you install yourself.
         </p>
         {
@@ -223,8 +218,8 @@ const requirements: { icon: IconName; title: string; body: string }[] = [
           “nothing found”, never as proof that nothing is there. Clairix has not had an independent audit.
         </p>
         <p>
-          Card emulation and the coin are left out of the Play edition because they do not fit Google Play’s policies for
-          store apps. They are offered here for people who understand what they do. Emulating a card you do not own, or using
+          Card emulation is left out of the Play edition because it does not fit Google Play’s policies for store apps.
+          It is offered here for people who understand what it does. Emulating a card you do not own, or using
           a card in a way its issuer forbids, may break the issuer’s terms or the law where you live. You are responsible for
           how you use it.
         </p>

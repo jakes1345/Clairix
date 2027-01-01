@@ -64,16 +64,11 @@ earlier, in a batch, over its signed channel, and the relay keeps only each
 token's hash in a store that never learns which account it went to. Looking
 someone up names them in a signed body, never in a URL that a request log
 could keep. Nothing a mailbox stores says when its owner was last here:
-limits are kept to the hour, nonces to the minute, registrations to the day,
-ClairixCoin transfers to the hour.
+limits are kept to the hour, nonces to the minute, registrations to the day.
 Traffic and incident reports are sent the same way, under a pseudonym the
 phone makes up for each drive and replaces every ten minutes. An image of the
 relay's storage shows public keys, queued envelopes with their recipient, size
-and time, and nothing about senders, lookups or activity, except ClairixCoin
-where the relay's operator has not switched it off: a balance, and the amount
-and hour of each transfer for 30 days, never who paid whom (the payer's and
-the payee's records of one transfer carry different ids; only the same amount
-in the same hour on two accounts can hint at a pair).
+and time, and nothing about senders, lookups or activity.
 
 **What is on the phone when it is seized locked.** The location log, the
 timeline, the cell-tower baseline, vehicle trips, the unlock ledger, the
@@ -229,7 +224,6 @@ Read this part twice.
   the Offline mesh page, over LoRa between phones kilometres apart. The radio
   sends the same sealed envelopes on its primary channel; anyone on that
   channel sees that packets pass, not what they hold or whose they are.
-  ClairixCoin stays within one relay.
 - **Your keyboard.** It sees everything typed in every app before any app can
   encrypt it. Clairix asks it not to learn from what is typed in Clairix, which
   Gboard and Samsung's keyboard honour, and Phone check says whether the
@@ -286,31 +280,8 @@ the hashes of spent blind tokens, so none is spent twice, until the key they
 were made with is retired, 14 to 28 days; a note that each key belongs to that
 number, so nobody else can register it. For traffic: anonymous speed samples
 for 2 hours, learned road-segment positions for 30 days, incidents until they
-expire. For
-ClairixCoin, in Clairix Full on a relay that offers it: the balance, until
-the account is deleted, and for each transfer you make or receive its id, the
-amount, the hour and whether it came in or went out, the 100 most recent and
-none older than 30 days. Never a name, a phone number, an email
-address, a contact list, a sender, a lookup, a last-seen time, or who paid
-whom. The full account is in [`comms-worker/README.md`](comms-worker/README.md).
-
-### What ClairixCoin is
-
-A balance of whole coins (AC) that people registered on the same relay can
-pass to one another, in Clairix Full only, on a relay whose operator has not
-switched it off (`COIN=off`); the app hides the balance and the Pay button on
-a relay that says it is off. Coins come from the relay's operator and from
-nowhere else: an account registered while the coin is on starts with
-`COIN_INITIAL_BALANCE` coins (none unless the operator sets a number), and
-the operator, holding `ADMIN_SECRET`, can mint coins into any account on the
-relay. A transfer moves 1 to 1,000,000 coins on the payer's signed request,
-and only to the account holding the identity key the payer's phone has
-pinned for that contact; a note goes to the payee end-to-end encrypted, never
-to the relay. It is not money: nothing in Clairix sells, buys, redeems or
-exchanges it, it cannot leave the relay it was minted on, and it is not in
-the Play edition. On the project's own relay, whether the coin is switched
-off, the starting balance and whether minting is possible are set by its
-maintainer on the live service, not in this repository.
+expire. Never a name, a phone number, an email
+address, a contact list, a sender, a lookup, or a last-seen time. The full account is in [`comms-worker/README.md`](comms-worker/README.md).
 
 ---
 

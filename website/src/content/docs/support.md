@@ -104,7 +104,7 @@ Messaging, calls, SOS to your groups and the duress phrase need a Clairix number
 
 The ways to get a number without one:
 
-- Look under **Relays you can join** in Comms setup. Each relay on the list says how to get on it. Our relay, the one on the list today, takes up to 50 new people a day with no invite and no secret, and so does any relay whose operator opens registration: choose it, leave the enrollment secret empty and tap **Register**. If it says the day's numbers are gone, try again the next day. A number made this way cannot invite anyone, starts with no ClairixCoin and draws fewer delivery tokens until it is two weeks old.
+- Look under **Relays you can join** in Comms setup. Each relay on the list says how to get on it. Our relay, the one on the list today, takes up to 50 new people a day with no invite and no secret, and so does any relay whose operator opens registration: choose it, leave the enrollment secret empty and tap **Register**. If it says the day's numbers are gone, try again the next day. A number made this way cannot invite anyone and draws fewer delivery tokens until it is two weeks old.
 - Run a relay of your own, on a server you rent or on a Cloudflare account, as the [relay's README](https://github.com/jakes1345/Clairix/tree/main/comms-worker) describes. You then make the invites yourself.
 
 ### Someone I do not know wrote to me, or someone will not leave me alone

@@ -300,6 +300,8 @@ pub fn recovery_open(file: Vec<u8>, code: String) -> Result<RecoveredIdentity> {
     if let Some(current) = prekeys.first_mut() {
         current.superseded_ms.get_or_insert(now);
     }
+    // Dated to the millisecond, unlike every other: the lost phone may have
+    // made one today, dated to the day, and this one must be newer than it.
     prekeys.insert(0, PrekeyEntry::new(now));
     prekeys.truncate(MAX_PREKEYS);
     let identity = Arc::new(Identity {

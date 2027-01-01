@@ -45,7 +45,6 @@ Because the relay has no email address or phone number on file, we cannot verify
 | Invite codes you created, used or not | Expire within 7 days | Expire within 7 days |
 | Keys, contacts and message history on your phone | Deleted at once | Not affected; uninstall the app |
 | Scan results, timeline, location history, unlock ledger, reports on your phone | Wipe Clairix deletes; Delete identity and number keeps | Not affected; uninstall the app |
-| Clairix Full only: coin balance and transfer history | Deleted when the relay is reached | Deleted on processing |
 
 </div>
 
@@ -54,7 +53,6 @@ Because the relay has no email address or phone number on file, we cannot verify
 - **Messages already delivered to other people.** They hold their own copies on their own phones, encrypted with their own keys. We cannot reach them and neither can the relay.
 - **Reports someone sent about your number**, if any: the reason and the day, never who reported, kept 90 days at most, or until the operator closes them.
 - **Anonymous traffic samples** sent while navigating. These carry no account at all, only a pseudonym your phone made up for that drive and replaced every ten minutes, and they are deleted automatically within two hours.
-- **Clairix Full only: other people's record of coin transfers** with you. Each person's phone keeps its own list, naming who they paid or were paid by. The relay's record of their transfers names nobody and is gone after 30 days.
 
 ## Retention if you do nothing
 
@@ -63,7 +61,6 @@ Relay data also expires on its own:
 - Envelopes that are never collected are deleted after 30 days.
 - Invite codes expire after 7 days.
 - Traffic samples are deleted after 2 hours.
-- Clairix Full only: the relay's record of each coin transfer (its amount, hour and direction) is deleted after 30 days; the balance stays until the account is deleted.
 - Your Clairix number and public keys remain until the account is deleted. Dormant accounts are not deleted automatically at present; if that changes, this page will say so.
 
 ## Questions

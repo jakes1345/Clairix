@@ -2,9 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { verifyEd25519 } from "./auth";
 import { timingSafeEqual, type Env } from "./env";
 import {
-  COIN_TX_MAX,
-  coinLedger,
-  coinTx,
+  OPEN_REGISTRATION_PER_CONNECTION,
   DAY_MS,
   DELIVERY_TOKEN_TTL_MS,
   dayFloor,
@@ -31,7 +29,6 @@ import {
   tokenHash,
   type AbuseReport,
   type Alert,
-  type CoinTx,
   type OtkClaim,
   type SealingPrekey,
   type SignedKey,
@@ -308,8 +305,6 @@ function noteTraffic(ws: WebSocket, now: number): boolean {
 const DELETE_BATCH = 128;
 /** How long an invite can be used. */
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60_000;
-/** ClairixCoin: the most one transfer may move. */
-const MAX_SINGLE_TRANSFER = 1_000_000;
 /**
  * Mixing: the longest a non-urgent envelope is held before it is released to
  * its recipient, unless MIX_MAX_MS says otherwise ("0" turns mixing off). The
@@ -429,10 +424,24 @@ interface StagedEnvelope {
   releaseAt: number;
 }
 
-/** How many accounts registered openly on [day] (a UTC day's first millisecond). */
+/**
+ * How many accounts registered openly on [day] (a UTC day's first
+ * millisecond), and how many of them each connection took, under a code that
+ * about one address in 4,096 shares ([connectionCode]): enough to stop one
+ * connection taking them all, too little to say whose it was. Deleted when
+ * the day ends, with the random [salt] the codes were made with. A record
+ * from before the codes has neither.
+ */
 interface OpenRegistrations {
   day: number;
   count: number;
+  salt?: string;
+  taken?: Record<string, number>;
+}
+
+/** The first 12 bits of a salted hash of [connection]: about a million IPv4 addresses share each code. */
+async function connectionCode(salt: string, connection: string): Promise<string> {
+  return (await tokenHash(`${salt}|${connection}`)).slice(0, 3);
 }
 
 /** Reports listed or cleaned up per storage read. */
@@ -457,16 +466,6 @@ function timingSafeEqualHex(a: string, b: string): boolean {
 
 /** How long an issued delivery token can be spent; re-exported for the Worker. */
 export const TOKEN_TTL_MS = DELIVERY_TOKEN_TTL_MS;
-
-/**
- * One ClairixCoin transfer as this mailbox keeps it (comms-logic.ts): its id,
- * the amount, the hour and which way it went. Every relay is its own coin
- * community: a balance lives in the owner's mailbox and moves only through
- * requests signed by the owner's identity key. The relay moves the coins but
- * keeps no record of who paid whom; the payer's phone tells the payee, with
- * any note, inside an end-to-end encrypted payment notice.
- */
-export type { CoinTx } from "./comms-logic";
 
 /** A contact's public identity, without claiming a one-time key. */
 export interface IdentityKeys {
@@ -1009,106 +1008,6 @@ export class Mailbox extends DurableObject<Env> {
     return removed;
   }
 
-  // ── ClairixCoin ───────────────────────────────────────────────────────
-
-  static readonly MAX_SINGLE_TRANSFER = MAX_SINGLE_TRANSFER;
-  /** Payments per minute per payer: plenty for a person, a brake on a script. */
-  static readonly PAY_LIMIT = 30;
-
-  async getBalance(): Promise<number> {
-    await this.ledger(Date.now());
-    return (await this.ctx.storage.get<number>("balance")) ?? 0;
-  }
-
-  /**
-   * The coins a new registration starts with. Only ever sets a balance that
-   * does not exist yet, so a repeat (a retried registration, a redeploy) can
-   * never mint twice.
-   */
-  async setInitialBalance(amount: number): Promise<void> {
-    if (!Number.isInteger(amount) || amount <= 0) return;
-    const existing = await this.ctx.storage.get<number>("balance");
-    if (existing !== undefined) return;
-    await this.ctx.storage.put("balance", amount);
-  }
-
-  /**
-   * Takes [amount] off the owner's balance for the payment [txid]. The check
-   * and the write happen in one call on the one object that holds this
-   * balance, so two payments racing each other cannot both spend the same
-   * coins. The record says how much and in which hour, not to whom.
-   */
-  async debit(amount: number, txid: string): Promise<{ ok: boolean; balance: number; reason?: string; repeat?: boolean }> {
-    const balance = (await this.ctx.storage.get<number>("balance")) ?? 0;
-    if (!Number.isInteger(amount) || amount <= 0 || amount > MAX_SINGLE_TRANSFER) {
-      return { ok: false, balance, reason: "Invalid amount" };
-    }
-    const now = Date.now();
-    const history = await this.ledger(now);
-    // A payment already made under this id is not made again. One that was
-    // made and then refunded (the recipient vanished before the credit) is
-    // over; a new payment needs a new id, so nothing is paid twice for one.
-    if (history.some((t) => t.id === txid && t.direction === "out")) {
-      if (history.some((t) => t.id === `${txid}:refund`)) return { ok: false, balance, reason: "Payment refused" };
-      return { ok: true, balance, repeat: true };
-    }
-    if (balance < amount) return { ok: false, balance, reason: "Insufficient balance" };
-    const next = balance - amount;
-    await this.ctx.storage.put({ balance: next, txHistory: this.appendTx(history, coinTx(txid, amount, "out", now)) });
-    return { ok: true, balance: next };
-  }
-
-  /**
-   * Adds [amount] to the owner's balance under [txid] ([minted]: the operator
-   * minted it) and returns the balance afterwards, or null when this number
-   * has no account: a mailbox deleted between the payer's debit and this
-   * credit must not keep coins for whoever is given the number next, and the
-   * caller refunds the payer. A suspended number is answered the same way, so
-   * a payment to it is refused like one to a number nobody holds. A credit
-   * already made under [txid] is not made again, so a payment the relay had to
-   * repeat lands once. The record says how much and in which hour, not from whom.
-   */
-  async credit(amount: number, txid: string, minted = false): Promise<number | null> {
-    if (!Number.isInteger(amount) || amount <= 0 || amount > MAX_SINGLE_TRANSFER) throw new Error("Invalid amount");
-    if (!(await this.ctx.storage.get<Profile>("profile")) || (await this.isSuspended())) return null;
-    const balance = (await this.ctx.storage.get<number>("balance")) ?? 0;
-    const now = Date.now();
-    const history = await this.ledger(now);
-    if (history.some((t) => t.id === txid && t.direction === "in")) return balance;
-    const next = balance + amount;
-    await this.ctx.storage.put({ balance: next, txHistory: this.appendTx(history, coinTx(txid, amount, "in", now, minted)) });
-    return next;
-  }
-
-  /** The last [limit] transactions, newest first. */
-  async txHistory(limit: number): Promise<CoinTx[]> {
-    const history = await this.ledger(Date.now());
-    return history.slice(0, Math.max(0, Math.min(COIN_TX_MAX, Math.floor(limit))));
-  }
-
-  /** [history] with [tx] at the front, trimmed to COIN_TX_MAX; not yet written. */
-  private appendTx(history: CoinTx[], tx: CoinTx): CoinTx[] {
-    return [tx, ...history].slice(0, COIN_TX_MAX);
-  }
-
-  /**
-   * The transfers this mailbox may still keep at [now] (see coinLedger in
-   * comms-logic.ts): none older than 30 days, at most a hundred, each cut
-   * down to its id, amount, hour and direction. Whatever that drops or
-   * rewrites is written back at once, so the first look at a ledger an
-   * earlier version kept, with both numbers and the moment of each transfer,
-   * leaves none of that behind. Every coin request looks, and so does the
-   * daily cleanup, for owners who never use the coin again.
-   */
-  private async ledger(now: number): Promise<CoinTx[]> {
-    const stored = await this.ctx.storage.get<unknown>("txHistory");
-    if (stored === undefined) return [];
-    const kept = coinLedger(stored, now);
-    if (kept.length === 0) await this.ctx.storage.delete("txHistory");
-    else if (JSON.stringify(kept) !== JSON.stringify(stored)) await this.ctx.storage.put("txHistory", kept);
-    return kept;
-  }
-
   /** Deletes everything about this number. */
   async wipe(): Promise<void> {
     for (const ws of this.ctx.getWebSockets()) {
@@ -1278,24 +1177,58 @@ export class Mailbox extends DurableObject<Env> {
 
   /**
    * Takes one of today's open registrations (UTC days) while fewer than
-   * [perDay] have been taken. What is stored is the day and a count: nothing
-   * about who registered, nor from where.
+   * [perDay] have been taken, and fewer than OPEN_REGISTRATION_PER_CONNECTION
+   * by [connection]: otherwise one person could use up the day's numbers and
+   * keep everyone else out. What is stored is in [OpenRegistrations]: nothing
+   * about who registered, and no address. [code] is for giving it back.
    */
-  async takeOpenRegistration(perDay: number): Promise<{ ok: boolean; retryAfter: number }> {
-    const now = Date.now();
-    const today = dayFloor(now);
-    const held = (await this.ctx.storage.get<OpenRegistrations>("openRegistrations")) ?? null;
-    const count = held !== null && held.day === today ? held.count : 0;
-    if (count >= perDay) return { ok: false, retryAfter: Math.max(1, Math.ceil((today + DAY_MS - now) / 1000)) };
-    await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { day: today, count: count + 1 });
-    return { ok: true, retryAfter: 0 };
+  async takeOpenRegistration(perDay: number, connection: string): Promise<{ ok: boolean; connectionFull: boolean; code: string; retryAfter: number }> {
+    let held: OpenRegistrations;
+    let code: string;
+    for (;;) {
+      // The salt is stored before it is used: two requests that each made up
+      // their own would count one connection under two codes.
+      let { salt } = await this.openRegistrationsToday();
+      if (salt === undefined) {
+        salt = randomToken();
+        const today = await this.openRegistrationsToday();
+        await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { ...today, salt });
+        await this.ctx.storage.setAlarm(today.day + DAY_MS);
+      }
+      code = await connectionCode(salt, connection);
+      // Read again after the hashing, during which another request may have been
+      // let in; from here to the write only storage is waited for, which lets
+      // none in. A salt that changed meanwhile (the day ended) means again.
+      held = await this.openRegistrationsToday();
+      if (held.salt === salt) break;
+    }
+    const retryAfter = Math.max(1, Math.ceil((held.day + DAY_MS - Date.now()) / 1000));
+    if (held.count >= perDay) return { ok: false, connectionFull: false, code, retryAfter };
+    const mine = held.taken?.[code] ?? 0;
+    if (mine >= OPEN_REGISTRATION_PER_CONNECTION) return { ok: false, connectionFull: true, code, retryAfter };
+    await this.ctx.storage.put<OpenRegistrations>("openRegistrations", {
+      ...held, count: held.count + 1, taken: { ...held.taken, [code]: mine + 1 },
+    });
+    return { ok: true, connectionFull: false, code, retryAfter: 0 };
   }
 
-  /** Gives back an open registration taken today for a registration that did not go through. */
-  async releaseOpenRegistration(): Promise<void> {
-    const held = (await this.ctx.storage.get<OpenRegistrations>("openRegistrations")) ?? null;
-    if (held === null || held.day !== dayFloor(Date.now()) || held.count <= 0) return;
-    await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { day: held.day, count: held.count - 1 });
+  /** Gives back an open registration taken today under [code] for a registration that did not go through. */
+  async releaseOpenRegistration(code: string): Promise<void> {
+    const held = await this.openRegistrationsToday();
+    const taken = { ...held.taken };
+    // Not there: it was taken yesterday, under a salt that is gone.
+    if (!taken[code]) return;
+    const mine = taken[code] - 1;
+    if (mine > 0) taken[code] = mine;
+    else delete taken[code];
+    await this.ctx.storage.put<OpenRegistrations>("openRegistrations", { ...held, count: held.count - 1, taken });
+  }
+
+  /** Today's open registrations; none yet when the record is an earlier day's. */
+  private async openRegistrationsToday(): Promise<OpenRegistrations> {
+    const today = dayFloor(Date.now());
+    const held = await this.ctx.storage.get<OpenRegistrations>("openRegistrations");
+    return held?.day === today ? held : { day: today, count: 0 };
   }
 
   // ── Envelopes ───────────────────────────────────────────────────────
@@ -1554,6 +1487,12 @@ export class Mailbox extends DurableObject<Env> {
       else await this.ctx.storage.setAlarm(invite.expiresAt);
       return;
     }
+    const opened = await this.ctx.storage.get<OpenRegistrations>("openRegistrations");
+    if (opened) {
+      if (opened.day < dayFloor(now)) await this.ctx.storage.deleteAll();
+      else await this.ctx.storage.setAlarm(opened.day + DAY_MS);
+      return;
+    }
     if (await this.ctx.storage.get("tokenShard")) {
       try {
         if (await this.cleanupTokens(now)) await this.ctx.storage.setAlarm(now + CLEANUP_INTERVAL_MS);
@@ -1648,11 +1587,11 @@ export class Mailbox extends DurableObject<Env> {
       console.error("allowance cleanup failed", e);
     }
     try {
-      // ClairixCoin transfers past 30 days go, and so does whatever an
-      // earlier version kept about one (see ledger()).
-      await this.ledger(Date.now());
+      // ClairixCoin was removed in 3.0.0: whatever a relay from before that
+      // kept of it here, the balance and the record of transfers, goes.
+      await this.ctx.storage.delete(["balance", "txHistory"]);
     } catch (e) {
-      console.error("coin ledger cleanup failed", e);
+      console.error("coin removal failed", e);
     }
   }
 
