@@ -184,8 +184,6 @@ agreed with us, and count again there.
   `incidents*`), except where they share the relay's authentication and tokens.
 - The website (`website/`) and the older desktop tool (`src/` in the tagged
   releases; removed from the repository after 3.0.0 Beta 8).
-- ClairixCoin's economics. The payment protocol's idempotency and refunds are
-  in scope as part of the relay; finding 25 (coin farming) is known.
 - vodozemac itself, Arti, SQLCipher and Android. Report misuse of them, not
   their internals.
 - Anything listed under "What Clairix does not claim" in

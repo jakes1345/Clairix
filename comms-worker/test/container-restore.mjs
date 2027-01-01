@@ -22,6 +22,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { request } from "node:https";
 import { setTimeout as sleep } from "node:timers/promises";
+import { blindTokens } from "./harness/blind-tokens.mjs";
 import { startFakeBunnyStorage } from "./harness/fake-bunny-storage.mjs";
 import { ENROLL_SECRET, advance, makePhone } from "./harness/fake-env.mjs";
 
@@ -129,8 +130,10 @@ try {
 
   const alice = await makePhone(live);
   const bob = await makePhone(live);
-  const [token] = await alice.tokens(1);
-  const envelope = randomBytes(150).toString("base64");
+  // Blind tokens and envelope format 3 (the first byte), as the app sends: this
+  // relay keeps real time, and since 1 January 2027 refuses the kinds before them.
+  const { tokens: [token] } = await blindTokens(live, alice, 1);
+  const envelope = Buffer.concat([Buffer.of(3), randomBytes(149)]).toString("base64");
   assert.equal((await alice.send(token, bob.number, envelope)).status, 202);
 
   console.log("== stopping it as the host does (SIGTERM)");
@@ -153,8 +156,8 @@ try {
 
   const inbox = await bob.inbox();
   assert.deepEqual(inbox?.map((e) => e.data), [envelope], "the waiting message did not survive");
-  const [again] = await bob.tokens(1);
-  assert.equal((await bob.send(again, alice.number)).status, 202, "accounts did not survive");
+  const { tokens: [again] } = await blindTokens(live, bob, 1);
+  assert.equal((await bob.send(again, alice.number, envelope)).status, 202, "accounts did not survive");
   console.log("ok: keys, onion address, accounts and the waiting message all came back from the backup");
 } finally {
   for (const name of ["relay-a", "relay-b"]) {

@@ -24,7 +24,6 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /** A relay call that did not succeed, with the relay's message when it gave one. */
@@ -163,7 +162,6 @@ class RelayClient(
         val alternates: List<String>,
         val tokens: TokenKeys? = null,
         val onion: String? = null,
-        val coin: Boolean = false,
         /** What the relay offers Supporters (docs/SUPPORTER.md), or null when it offers nothing. */
         val supporter: SupporterOffer? = null,
     )
@@ -173,9 +171,8 @@ class RelayClient(
 
     /**
      * The relay's description of itself: its API version, the other addresses it
-     * answers at, its onion address if it has one, its blind-token keys (null
-     * from a relay before Beta 6) and whether its operator turned ClairixCoin on
-     * ([CoinRules.offered]). Unauthenticated, on a connection nothing else uses.
+     * answers at, its onion address if it has one, and its blind-token keys
+     * (null from a relay before Beta 6). Unauthenticated, on a connection nothing else uses.
      */
     fun info(): Info {
         val relay = base() ?: throw RelayException("Not registered with a relay")
@@ -199,7 +196,7 @@ class RelayClient(
                 if (nextKeys != null && nextEpoch == tokens.epoch + 1 && tokenKeys.get(origin, nextEpoch) == null) tokenKeys.put(origin, nextEpoch, nextKeys)
             }
             val supporter = pinSupporterKey(origin, json.optJSONObject("supporter"))
-            Info(json.optInt("version", 0), urls, tokens, onionOrigin(json.optString("onion").takeIf { it.isNotEmpty() }), CoinRules.offered(json), supporter)
+            Info(json.optInt("version", 0), urls, tokens, onionOrigin(json.optString("onion").takeIf { it.isNotEmpty() }), supporter)
         }
     }
 
@@ -955,83 +952,6 @@ class RelayClient(
         }
         if (servers.isNotEmpty()) lastIceServers = System.currentTimeMillis() to servers
         return servers
-    }
-
-    // ── ClairixCoin ─────────────────────────────────────────────────────────
-
-    /** This identity's coins on this relay. Every relay is its own coin community. */
-    data class CoinBalance(val balance: Long, val symbol: String)
-
-    /**
-     * A payment the relay took: its id in this account's record ([txid]), the id the
-     * payee's record keeps it under ([credit], which only the payment notice tells the
-     * payee), and what is left afterwards.
-     */
-    data class PayResult(val txid: String, val credit: String, val balance: Long)
-
-    /**
-     * One transfer as the relay recorded it: its id, the amount, the hour it was
-     * made ([ts], the hour's first millisecond) and [direction], "in" or "out"
-     * from this identity's side. The relay keeps no record of who paid whom.
-     */
-    data class CoinTx(val id: String, val amount: Long, val ts: Long, val direction: String)
-
-    /** Refuses before anything is sent when the edition is built without ClairixCoin (the Play edition). */
-    private fun requireCoin() {
-        if (!BuildConfig.CLAIRIX_COIN) throw UnsupportedOperationException("ClairixCoin is not part of this edition")
-    }
-
-    fun balance(): CoinBalance {
-        requireCoin()
-        val json = signed("GET", "/v1/coin/balance")
-        return parsed { CoinBalance(json.getLong("balance"), json.optString("symbol", "AC")) }
-    }
-
-    /**
-     * Pays [amount] coins to [to], whose identity key has the fingerprint [pin]
-     * (the contact's pinned key, as a lookup of an unlisted number takes): the
-     * relay pays only the account that holds that key, and answers a number
-     * that does not exist exactly as one whose key is another. Only the amount
-     * reaches the relay; the note the payer wrote travels to the recipient
-     * inside an encrypted envelope (see CommsWire.payment), never here. The
-     * payee's record keeps the payment under [credit], not [txid], so the two
-     * records share no id ([CoinRules.payRequest]).
-     */
-    fun pay(
-        to: String,
-        pin: String,
-        amount: Long,
-        txid: String = UUID.randomUUID().toString(),
-        credit: String = UUID.randomUUID().toString()
-    ): PayResult {
-        requireCoin()
-        val body = CoinRules.payRequest(to, pin, amount, txid, credit)
-        // The payment is named here, and the relay makes it once per name: a
-        // request whose answer was lost on the network is repeated under the
-        // same name, and cannot move the coins twice. An answer the relay gave
-        // (any HTTP status) is final either way.
-        val json = try {
-            signed("POST", "/v1/coin/pay", body)
-        } catch (e: RelayException) {
-            if (e.code != 0) throw e
-            signed("POST", "/v1/coin/pay", body)
-        }
-        return parsed {
-            val taken = json.getString("txid")
-            PayResult(taken, CoinRules.creditId(json, taken), json.getLong("balance"))
-        }
-    }
-
-    fun coinHistory(): List<CoinTx> {
-        requireCoin()
-        val json = signed("GET", "/v1/coin/history")
-        return parsed {
-            val arr = json.getJSONArray("txs")
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                CoinTx(o.getString("id"), o.getLong("amount"), o.getLong("ts"), o.optString("direction", "out"))
-            }
-        }
     }
 
     // ── Traffic ───────────────────────────────────────────────────────────

@@ -18,7 +18,7 @@ You must be at least 18 years old to use the Service. By using it you confirm th
 
 Comms creates an account on the Clairix relay consisting of a random Clairix number and your public keys. There is no password. Your identity key, held on your phone, is the only credential. There is no cloud backup, and we cannot recover the account, the number or your message history for you, or reset anything. If you lose the phone or wipe the app, the account, the number and your contacts are lost unless you saved a recovery file (Comms settings → Save a recovery file), which brings back your keys, number, contacts and groups on a new phone, never your messages. The file and its recovery code are yours to keep: we never see either, and anyone who has both can use your account. Keep your phone, its passcode, and any recovery file and code secure.
 
-You may register through an invite from an existing user or, on a relay whose operator offers it, without one, up to a number of new accounts a day for the whole relay. For its first two weeks, an account made without an invite cannot create invites, starts with no ClairixCoin and may send fewer messages an hour. Each account may create a limited number of invites per day. Do not share invites with people you do not know.
+You may register through an invite from an existing user or, on a relay whose operator offers it, without one, up to a number of new accounts a day for the whole relay. For its first two weeks, an account made without an invite cannot create invites and may send fewer messages an hour. Each account may create a limited number of invites per day. Do not share invites with people you do not know.
 
 ## 4. Price
 
@@ -66,7 +66,7 @@ You use the Service at your own risk and remain responsible for your own safety 
 
 Clairix Full is distributed from our website as an APK and includes features that the Google Play edition, when it is published, will leave out. It is not reviewed by Google and does not update automatically. You are responsible for verifying the download against the published checksum and for installing updates. Features in Clairix Full that interact with cards or tokens are provided for lawful use with your own property only.
 
-ClairixCoin is an in-app token with no monetary value. It cannot be purchased with money, cannot be redeemed for money or goods from us, and may be reset or discontinued at any time without liability.
+ClairixCoin, an in-app token in Clairix Full up to 3.0.0 Beta 10, has been discontinued. It had no monetary value and could never be bought with or redeemed for money.
 
 ## 8. The relay and availability
 

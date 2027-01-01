@@ -82,8 +82,6 @@ import app.clairix.analysis.PhoneHealthMonitor
 import app.clairix.comms.ActiveCall
 import app.clairix.comms.CallManager
 import app.clairix.comms.CallPhase
-import app.clairix.comms.COIN_SYMBOL
-import app.clairix.comms.CoinRules
 import app.clairix.comms.ChatMessage
 import app.clairix.comms.ChatThread
 import app.clairix.comms.CommsMedia
@@ -709,13 +707,6 @@ private fun ThreadListScreen(onOpen: (String) -> Unit, onOpenGroup: (String) -> 
 
     if (addContact) AddContactDialog(onDismiss = { addContact = false }, onAdded = { addContact = false; onOpen(it) })
     if (createGroup) CreateGroupDialog(onDismiss = { createGroup = false }, onCreated = { createGroup = false; onOpenGroup(it) })
-    // The coin balance is the relay's figure; it is asked for when the list comes up.
-    // Editions built without ClairixCoin (the Play edition) never ask, and nor does a
-    // phone whose relay does not offer it (its GET / says so).
-    val coinShown = CoinRules.shown(BuildConfig.CLAIRIX_COIN, state.registered, state.coin)
-    LaunchedEffect(coinShown) {
-        if (coinShown) CommsRepository.refreshBalance()
-    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(8.dp))
@@ -750,7 +741,6 @@ private fun ThreadListScreen(onOpen: (String) -> Unit, onOpenGroup: (String) -> 
                         }
                     )
                     if (!state.listed) append(stringResource(R.string.comms_unlisted))
-                    if (coinShown && state.balance >= 0L) append(" · ${state.balance} $COIN_SYMBOL")
                     if (state.lastSync > 0L) append(stringResource(R.string.comms_synced, agoText(now, state.lastSync)))
                 },
                 style = MaterialTheme.typography.bodyMedium,
@@ -1242,7 +1232,6 @@ private fun ThreadScreen(peer: String, onBack: () -> Unit, onVerify: () -> Unit)
     var unblocking by remember(peer) { mutableStateOf(false) }
     var draft by rememberSaveable(peer) { mutableStateOf("") }
     var sendError by remember(peer) { mutableStateOf<String?>(null) }
-    var paying by remember(peer) { mutableStateOf(false) }
     val listState = rememberLazyListState()
     // Voicemails in this conversation play through one player, stopped when the screen goes.
     val player = remember { VoicemailPlayer(context) }
@@ -1364,9 +1353,6 @@ private fun ThreadScreen(peer: String, onBack: () -> Unit, onVerify: () -> Unit)
     val usable = c != null && !c.request && !c.blocked
     val placeCall = rememberMicrophoneGate { c?.takeIf { usable }?.let { CallManager.place(it) } }
     var reporting by remember(peer) { mutableStateOf(false) }
-    // Pay shows only where the relay offers ClairixCoin, in an edition built with it.
-    val coinShown = CoinRules.shown(BuildConfig.CLAIRIX_COIN, state.registered, state.coin)
-    if (coinShown && paying && c != null) PayDialog(c, onDismiss = { paying = false })
     if (reporting && c != null) ReportDialog(c, onDismiss = { reporting = false })
     if (reviewing && c != null) {
         HeldReviewDialog(
@@ -1387,9 +1373,6 @@ private fun ThreadScreen(peer: String, onBack: () -> Unit, onVerify: () -> Unit)
                 else -> stringResource(R.string.comms_verify) to Tone.Caution
             }
             if (label.isNotEmpty()) GhostButton(label, onClick = onVerify, tone = tone)
-            if (coinShown && usable) {
-                GhostButton(stringResource(R.string.comms_pay), onClick = { paying = true }, enabled = c?.keyChanged == false)
-            }
             if (usable) GhostButton(stringResource(R.string.comms_call), onClick = placeCall, tone = Tone.Safe, enabled = c?.keyChanged == false)
         }
         Text(
@@ -2021,82 +2004,6 @@ private fun PictureGlyph(colour: Color, modifier: Modifier = Modifier) {
         }
         drawPath(hills, colour)
     }
-}
-
-// ── ClairixCoin ────────────────────────────────────────────────────────────────
-
-/**
- * Pays a contact. The amount is a whole number of coins, the note goes to the
- * contact inside the encrypted envelope and never to the relay. The balance
- * shown is the relay's, refreshed when the dialog opens.
- */
-@Composable
-private fun PayDialog(contact: Contact, onDismiss: () -> Unit) {
-    val state by CommsRepository.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var amount by rememberSaveable { mutableStateOf("") }
-    var note by rememberSaveable { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var sending by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { CommsRepository.refreshBalance() }
-    val coins = amount.toLongOrNull()?.takeIf { it > 0L }
-    val canPay = coins != null && !sending && (state.balance < 0L || coins <= state.balance)
-
-    AlertDialog(
-        onDismissRequest = { if (!sending) onDismiss() },
-        containerColor = ClairixTheme.colors.surfaceRaised,
-        shape = ClairixShapes.Sheet,
-        title = { Text(stringResource(R.string.comms_pay_2, contactLabel(contact)), style = MaterialTheme.typography.titleLarge, color = ClairixTheme.colors.text) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    if (state.balance >= 0L) stringResource(R.string.comms_balance_on_this_relay, state.balance, COIN_SYMBOL) else stringResource(R.string.comms_balance_asking_the_relay),
-                    style = MaterialTheme.typography.monoSmall,
-                    color = if (coins != null && state.balance >= 0L && coins > state.balance) ClairixTheme.colors.danger else ClairixTheme.colors.textMuted
-                )
-                OutlinedTextField(
-                    value = amount, onValueChange = { v -> amount = v.filter { it.isDigit() }.take(7); error = null },
-                    label = { Text(stringResource(R.string.comms_amount, COIN_SYMBOL)) }, singleLine = true, enabled = !sending,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = clairixTextFieldColors()
-                )
-                OutlinedTextField(
-                    value = note, onValueChange = { note = it.take(140) },
-                    label = { Text(stringResource(R.string.comms_note_optional_encrypted)) }, maxLines = 3, enabled = !sending, colors = clairixTextFieldColors()
-                )
-                Text(
-                    stringResource(R.string.comms_clairixcoin_is_this_relays_own_currency, contactLabel(contact)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ClairixTheme.colors.textSubtle
-                )
-                error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ClairixTheme.colors.danger) }
-            }
-        },
-        confirmButton = {
-            GhostButton(
-                if (sending) stringResource(R.string.comms_paying) else stringResource(R.string.comms_pay),
-                onClick = {
-                        val value = coins ?: return@GhostButton
-                        sending = true
-                        error = null
-                        scope.launch {
-                            CommsRepository.sendPayment(contact, value, note)
-                                .onSuccess {
-                                    Toast.makeText(context, context.getString(R.string.comms_paid_to, value, COIN_SYMBOL, contactLabel(contact)), Toast.LENGTH_SHORT).show()
-                                    onDismiss()
-                                }
-                                .onFailure {
-                                    sending = false
-                                    error = it.message ?: context.getString(R.string.comms_payment_failed)
-                                }
-                        }
-                    },
-                tone = if (canPay) Tone.Accent else Tone.Neutral,
-                enabled = canPay
-            )
-        },
-        dismissButton = { GhostButton(stringResource(R.string.settings_cancel), onClick = onDismiss, tone = Tone.Neutral, enabled = !sending) }
-    )
 }
 
 // ── In a call ────────────────────────────────────────────────────────────────
@@ -2969,7 +2876,7 @@ private fun MoveRelayScreen(onBack: () -> Unit) {
             text = {
                 Text(
                     stringResource(R.string.comms_your_keys_contacts_and_conversations_stay, (if (goingBack) stringResource(R.string.comms_you_take_up_your_old_number, formatClairixNumber(previous!!.second))
-                        else stringResource(R.string.comms_you_get_a_new_clairix_number)), relayHost(state.relayUrl)),
+                        else stringResource(R.string.comms_you_get_a_new_clairix_number))),
                     style = MaterialTheme.typography.bodyMedium,
                     color = ClairixTheme.colors.textMuted
                 )

@@ -72,7 +72,7 @@ fonts. Lint and detekt fail on anything not in `app/lint-baseline.xml` and
 ([`../PROCESS.md`](../PROCESS.md)).
 
 - **Editions** (flavour dimension `edition`): `full` (sideloaded: everything),
-  `play` (the Play Store edition, without the card vault, ClairixCoin or the
+  `play` (the Play Store edition, without the card vault or the
   disguised launcher entries) and `foss` (the full edition without Google Play
   services or Firebase, for F-Droid; not published). **Tiers** (dimension
   `tier`): `suite` (the whole app) and `comms` (messaging only).
